@@ -2,6 +2,11 @@
 
 All notable changes to Røros Hetta (Safera). Versions follow `custom_components/roros_hetta/manifest.json`.
 
+## [0.1.3] - 2026-11-25
+
+### Fixed
+- Pairing on a local Bluetooth adapter failed at once with `AuthenticationFailed`, because Home Assistant's BlueZ has no pairing agent. The integration now pairs through BlueZ with its own pairing agent that confirms like Android does (DisplayYesNo). The agent only answers for the hood and is removed right after pairing. The hood is also marked as trusted, so it reconnects without asking again. ESPHome proxies still pair by themselves.
+
 ## [0.1.2] - 2026-11-25
 
 ### Fixed

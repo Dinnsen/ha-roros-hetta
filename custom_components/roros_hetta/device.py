@@ -19,6 +19,7 @@ from bleak_retry_connector import (
 
 from homeassistant.util import dt as dt_util
 
+from .bluez_pairing import BluezDeviceNotFound, BluezPairingError, async_bluez_pair
 from .const import RECONNECT_MAX_DELAY, RECONNECT_MIN_DELAY
 from .protocol import (
     CHAR_COMMAND,
@@ -263,6 +264,23 @@ class SaferaHoodDevice:
     async def _pair(self, client: BleakClientWithServiceCache) -> None:
         """Try to bond with the hood. Failing is not fatal: see _connect."""
         _LOGGER.info("%s: pairing", self.name)
+        # A local adapter: pair through BlueZ with our own agent, like Android does.
+        try:
+            async with asyncio.timeout(PAIR_TIMEOUT):
+                await async_bluez_pair(self._ble_device.address)
+        except BluezDeviceNotFound:
+            _LOGGER.debug("%s: not on a local BlueZ adapter; pairing via the proxy", self.name)
+        except (BluezPairingError, TimeoutError, OSError) as err:
+            _LOGGER.warning(
+                "%s: Bluetooth pairing failed (%s); trying to connect without",
+                self.name,
+                str(err) or type(err).__name__,
+            )
+            return
+        else:
+            _LOGGER.info("%s: paired through BlueZ", self.name)
+            return
+        # An ESPHome proxy (or another backend): let it pair by itself.
         try:
             async with asyncio.timeout(PAIR_TIMEOUT):
                 paired = await client.pair()

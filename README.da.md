@@ -225,7 +225,9 @@ actions:
 - Emhætten annoncerer Safera-tjenesten `0000F00D-1212-EFDE-1523-785FEF13D123`, og det er
   sådan, Home Assistant finder den.
 - Emhætten svarer kun **parrede** enheder: integrationen parrer (bonder) én gang, mens
-  OK-knappen på sensoren holder parringsvinduet åbent.
+  OK-knappen på sensoren holder parringsvinduet åbent. På en lokal adapter parrer den
+  gennem BlueZ med sin egen kortvarige parringsagent, der bekræfter som en telefon gør (kun
+  for emhætten og kun under parringen); en ESPHome-proxy parrer selv.
 - Integrationen holder **én forbindelse åben** og sender keep-alive hvert 60. sekund, som
   appen. Ryger forbindelsen, genopretter den den selv (efter 5 sekunder, derefter
   gradvist op til 5 minutter).

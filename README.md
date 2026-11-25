@@ -227,7 +227,9 @@ to the nearest step.
 - The hood advertises the Safera service `0000F00D-1212-EFDE-1523-785FEF13D123`, which is
   how Home Assistant discovers it.
 - The hood only answers **paired** devices: the integration pairs (bonds) once, while the
-  OK button on the sensor has the pairing window open.
+  OK button on the sensor has the pairing window open. On a local adapter it pairs through
+  BlueZ with its own short-lived pairing agent that confirms like a phone does (only for the
+  hood, only while pairing); an ESPHome proxy pairs by itself.
 - The integration keeps **one connection open** and sends a keep-alive every 60 seconds,
   like the app. If the connection drops, it reconnects by itself (after 5 seconds, then
   backing off to 5 minutes).
