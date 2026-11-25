@@ -49,12 +49,14 @@ if HAS_DBUS:
     class _Agent(ServiceInterface):
         """org.bluez.Agent1 that confirms pairing for one device only."""
 
-        def __init__(self, device_path: str) -> None:
+        def __init__(self, address: str) -> None:
             super().__init__("org.bluez.Agent1")
-            self._device_path = device_path
+            # The hood's device path on any adapter: /org/bluez/hciN/dev_CA_81_...
+            self._suffix = "/dev_" + address.upper().replace(":", "_")
 
         def _check(self, device: str) -> None:
-            if device != self._device_path:
+            if not device.upper().endswith(self._suffix.upper()):
+                _LOGGER.debug("Rejecting pairing request from %s", device)
                 raise DBusError("org.bluez.Error.Rejected", "Unknown device")
 
         @method()
@@ -226,7 +228,7 @@ async def async_bluez_pair(address: str) -> bool:
         if paired:
             _LOGGER.debug("%s is already paired in BlueZ", address)
             return True
-        bus.export(AGENT_PATH, _Agent(device_path))
+        bus.export(AGENT_PATH, _Agent(address))
         await _call(
             bus,
             "/org/bluez",
@@ -263,3 +265,112 @@ async def async_bluez_pair(address: str) -> bool:
         return True
     finally:
         bus.disconnect()
+
+
+class BluezPairingSession:
+    """Let the hood pair the way it does with a phone.
+
+    The Safera app never pairs: when the hood asks for encryption, Android
+    pairs by itself with its default agent. While a session is active, our agent
+    is BlueZ's default agent and the adapters are pairable, so BlueZ answers the
+    hood's own security request instead of rejecting it. The agent only accepts
+    the hood. Stopping restores the adapters' pairable setting.
+    """
+
+    def __init__(self, address: str) -> None:
+        """Initialise."""
+        self._address = address
+        self._bus: Any = None
+        self._restore: dict[str, bool] = {}
+
+    @property
+    def active(self) -> bool:
+        """Return True while the agent is registered."""
+        return self._bus is not None
+
+    async def start(self) -> None:
+        """Register the agent as default agent and make the adapters pairable.
+
+        Raises BluezDeviceNotFound when BlueZ is not available.
+        """
+        if self._bus is not None:
+            return
+        if not HAS_DBUS:
+            raise BluezDeviceNotFound(self._address)
+        try:
+            bus = await MessageBus(bus_type=BusType.SYSTEM, negotiate_unix_fd=False).connect()
+        except OSError as err:
+            raise BluezDeviceNotFound(self._address) from err
+        try:
+            bus.export(AGENT_PATH, _Agent(self._address))
+            await _call(
+                bus,
+                "/org/bluez",
+                "org.bluez.AgentManager1",
+                "RegisterAgent",
+                "os",
+                [AGENT_PATH, CAPABILITY],
+            )
+            await _call(
+                bus,
+                "/org/bluez",
+                "org.bluez.AgentManager1",
+                "RequestDefaultAgent",
+                "o",
+                [AGENT_PATH],
+            )
+            body = await _call(bus, "/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects")
+            for path, interfaces in body[0].items():
+                props = interfaces.get("org.bluez.Adapter1")
+                if not props:
+                    continue
+                pairable = bool(props.get("Pairable") and props["Pairable"].value)
+                if not pairable:
+                    await _set_bool(bus, path, "org.bluez.Adapter1", "Pairable", True)
+                    self._restore[path] = False
+                _LOGGER.debug("%s pairable (was %s)", path, pairable)
+        except BaseException:
+            self._bus = bus
+            await self.stop()
+            raise
+        self._bus = bus
+        _LOGGER.debug("Pairing agent registered as default agent (%s)", CAPABILITY)
+
+    async def stop(self) -> None:
+        """Remove the agent and restore the adapters."""
+        bus, self._bus = self._bus, None
+        if bus is None:
+            return
+        restore, self._restore = self._restore, {}
+        try:
+            for path, value in restore.items():
+                try:
+                    await _set_bool(bus, path, "org.bluez.Adapter1", "Pairable", value)
+                except BluezPairingError as err:
+                    _LOGGER.debug("Could not restore Pairable on %s: %s", path, err)
+            try:
+                await _call(
+                    bus,
+                    "/org/bluez",
+                    "org.bluez.AgentManager1",
+                    "UnregisterAgent",
+                    "o",
+                    [AGENT_PATH],
+                )
+            except BluezPairingError as err:
+                _LOGGER.debug("Could not unregister the pairing agent: %s", err)
+            bus.unexport(AGENT_PATH)
+        finally:
+            bus.disconnect()
+        _LOGGER.debug("Pairing agent removed")
+
+
+async def _set_bool(bus: Any, path: str, interface: str, name: str, value: bool) -> None:
+    await _call(
+        bus,
+        path,
+        "org.freedesktop.DBus.Properties",
+        "Set",
+        "ssv",
+        [interface, name, Variant("b", value)],
+    )

@@ -2,6 +2,11 @@
 
 All notable changes to Røros Hetta (Safera). Versions follow `custom_components/roros_hetta/manifest.json`.
 
+## [0.1.6] - 2026-11-25
+
+### Changed
+- **Pairing works like with a phone.** The Safera app never pairs: the hood asks for encryption and the phone answers. The integration no longer starts the pairing itself (the hood did not keep that bond). During the pairing window it makes the local adapters pairable and registers its agent as BlueZ's default agent, so BlueZ answers the hood's own request. The agent only accepts the hood, and the adapters' setting is restored afterwards.
+
 ## [0.1.5] - 2026-11-25
 
 ### Fixed

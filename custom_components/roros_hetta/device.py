@@ -23,6 +23,7 @@ from homeassistant.util import dt as dt_util
 from .bluez_pairing import (
     BluezDeviceNotFound,
     BluezPairingError,
+    BluezPairingSession,
     async_bluez_pair,
     async_bluez_remove_bond,
     async_bluez_snapshot,
@@ -107,6 +108,7 @@ class SaferaHoodDevice:
         self._pair_until = 0.0
         self._forget_pending = False
         self._just_paired = False
+        self._agent = BluezPairingSession(ble_device.address)
 
         self.live: LiveData | None = None
         self.config = HoodConfig()
@@ -179,6 +181,7 @@ class SaferaHoodDevice:
                 await self._runner
             self._runner = None
         await self._disconnect()
+        await self._agent.stop()
 
     async def pause(self) -> None:
         """Release the connection so the phone app can connect."""
@@ -241,6 +244,11 @@ class SaferaHoodDevice:
             except Exception:
                 _LOGGER.exception("%s: unexpected error", self.name)
             await self._disconnect()
+            if self._agent.active:
+                if self.pairing_allowed:
+                    await self._check_bonded()
+                else:
+                    await self._agent.stop()
             self._notify()
             if self._stop.is_set():
                 break
@@ -261,6 +269,11 @@ class SaferaHoodDevice:
     async def _connect(self) -> None:
         _LOGGER.debug("%s: connecting to %s", self.name, self.address)
         self._disconnected.clear()
+        pairing = self._needs_pairing and self.pairing_allowed
+        if pairing:
+            await self._start_agent()
+        elif self._agent.active:
+            await self._agent.stop()
         client = await establish_connection(
             BleakClientWithServiceCache,
             self._ble_device,
@@ -274,10 +287,9 @@ class SaferaHoodDevice:
             raise BleakError("Safera service not found on device")
         self._write_with_response = "write" in char.properties
 
-        if self._needs_pairing and self.pairing_allowed:
-            # Some hoods bond over Bluetooth; others simply remember the device that
-            # connects while the pairing window is open. Try to bond, but go on
-            # with the session either way.
+        if pairing and not self._agent.active:
+            # No local BlueZ (an ESPHome proxy): ask the backend to pair. With our
+            # agent in place, the hood starts the pairing itself, like with a phone.
             await self._pair(client)
 
         try:
@@ -289,6 +301,9 @@ class SaferaHoodDevice:
             detail = str(err) or type(err).__name__
             _LOGGER.debug("%s: no answer from the hood: %s", self.name, detail)
             raise PairingRequiredError(f"{PAIRING_HINT} ({detail})") from err
+        if self._agent.active:
+            await self._agent.stop()
+            await self.async_log_bluez_state()
         self._needs_pairing = False
         self._pair_until = 0.0
 
@@ -311,6 +326,30 @@ class SaferaHoodDevice:
     async def async_log_bluez_state(self) -> None:
         """Log what BlueZ knows about the hood."""
         _LOGGER.info("%s: BlueZ devices: %s", self.name, await self.async_bluez_state())
+
+    async def _check_bonded(self) -> None:
+        """After a failed attempt in the window: did the hood pair meanwhile?"""
+        state = await self.async_bluez_state()
+        _LOGGER.info("%s: BlueZ devices: %s", self.name, state)
+        if isinstance(state, list) and any(
+            d.get("Paired") and str(d.get("Address", "")).upper() == self.address.upper()
+            for d in state
+        ):
+            # The hood drops the link after pairing; reconnect soon with the bond.
+            self._just_paired = True
+
+    async def _start_agent(self) -> None:
+        """Answer the hood's own pairing request, as a phone does."""
+        if self._agent.active:
+            return
+        try:
+            await self._agent.start()
+        except BluezDeviceNotFound:
+            _LOGGER.debug("%s: no local BlueZ; pairing via the proxy", self.name)
+        except (BluezPairingError, OSError) as err:
+            _LOGGER.warning("%s: could not register the pairing agent: %s", self.name, err)
+        else:
+            _LOGGER.info("%s: waiting for the hood to pair", self.name)
 
     async def _forget_bond(self) -> None:
         """Remove an old bond in BlueZ, so pairing in the window starts from scratch."""
