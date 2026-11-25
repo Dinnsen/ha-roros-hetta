@@ -135,6 +135,54 @@ async def _find_device(bus: Any, address: str) -> tuple[str, bool]:
     raise BluezDeviceNotFound(address)
 
 
+_SNAPSHOT_PROPS = (
+    "Address",
+    "AddressType",
+    "Name",
+    "Alias",
+    "Paired",
+    "Bonded",
+    "Trusted",
+    "Connected",
+    "ServicesResolved",
+    "RSSI",
+    "UUIDs",
+)
+
+
+async def async_bluez_snapshot(address: str, service_uuid: str) -> list[dict[str, Any]]:
+    """Describe what BlueZ knows about the hood, for diagnostics.
+
+    Lists every BlueZ device with the hood's address, that advertises its
+    service, or that is paired. After pairing, a hood can move to its identity
+    address, which then shows up here as another device.
+    """
+    if not HAS_DBUS:
+        return []
+    bus = await MessageBus(bus_type=BusType.SYSTEM, negotiate_unix_fd=False).connect()
+    try:
+        body = await _call(bus, "/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects")
+    finally:
+        bus.disconnect()
+    devices: list[dict[str, Any]] = []
+    for path, interfaces in body[0].items():
+        props = interfaces.get("org.bluez.Device1")
+        if not props:
+            continue
+        values = {key: props[key].value for key in _SNAPSHOT_PROPS if key in props}
+        uuids = [str(uuid).lower() for uuid in values.get("UUIDs", [])]
+        if (
+            str(values.get("Address", "")).upper() != address.upper()
+            and service_uuid.lower() not in uuids
+            and not values.get("Paired")
+        ):
+            continue
+        values["UUIDs"] = uuids
+        values["path"] = path
+        devices.append(values)
+    return devices
+
+
 async def async_bluez_remove_bond(address: str) -> bool:
     """Forget the device in BlueZ (bond included) on every local adapter.
 

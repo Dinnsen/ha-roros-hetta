@@ -25,6 +25,7 @@ from .bluez_pairing import (
     BluezPairingError,
     async_bluez_pair,
     async_bluez_remove_bond,
+    async_bluez_snapshot,
 )
 from .const import RECONNECT_MAX_DELAY, RECONNECT_MIN_DELAY
 from .protocol import (
@@ -39,6 +40,7 @@ from .protocol import (
     CHAR_SOFTWARE_REV,
     KEEP_ALIVE_INTERVAL,
     KEEP_ALIVE_TIMEOUT,
+    SERVICE_UUID,
     Command,
     HoodConfig,
     LiveData,
@@ -62,6 +64,8 @@ PAIRING_RETRY_DELAY = 20
 PAIRING_WINDOW = 180
 # Seconds for BlueZ to see the hood again after its old bond was removed.
 REDISCOVER_DELAY = 3
+# Seconds before reconnecting when the hood drops the link right after pairing.
+AFTER_PAIRING_DELAY = 2
 
 PAIRING_HINT = (
     "Pairing needed: press the OK button on the hood's Safera sensor, "
@@ -101,6 +105,8 @@ class SaferaHoodDevice:
         self._write_with_response = True
         self._needs_pairing = False
         self._pair_until = 0.0
+        self._forget_pending = False
+        self._just_paired = False
 
         self.live: LiveData | None = None
         self.config = HoodConfig()
@@ -195,6 +201,7 @@ class SaferaHoodDevice:
         """
         self._needs_pairing = True
         self._pair_until = time.monotonic() + PAIRING_WINDOW
+        self._forget_pending = True
         self._paused = False
         if self.connected:
             self._disconnected.set()
@@ -210,7 +217,9 @@ class SaferaHoodDevice:
                 await self._wake.wait()
                 continue
             try:
-                if self.pairing_allowed:
+                if self._forget_pending:
+                    # Only once per button press: a bond made in this window is kept.
+                    self._forget_pending = False
                     await self._forget_bond()
                 await self._connect()
                 delay = RECONNECT_MIN_DELAY
@@ -224,6 +233,10 @@ class SaferaHoodDevice:
                 self.last_error = str(err) or type(err).__name__
                 if self._needs_pairing and not self.pairing_allowed:
                     self.last_error = f"{PAIRING_HINT} ({self.last_error})"
+                if self._needs_pairing and _LOGGER.isEnabledFor(logging.DEBUG):
+                    _LOGGER.debug(
+                        "%s: BlueZ devices: %s", self.name, await self.async_bluez_state()
+                    )
                 _LOGGER.debug("%s: connection failed: %s", self.name, self.last_error)
             except Exception:
                 _LOGGER.exception("%s: unexpected error", self.name)
@@ -234,8 +247,11 @@ class SaferaHoodDevice:
             if not self._paused:
                 # A wake-up (resume, pairing request) set meanwhile is kept, so
                 # the next attempt starts at once.
+                # The hood drops the link after pairing: reconnect soon, with the new bond.
+                wait = AFTER_PAIRING_DELAY if self._just_paired else delay
+                self._just_paired = False
                 with contextlib.suppress(TimeoutError):
-                    await asyncio.wait_for(self._wake.wait(), delay)
+                    await asyncio.wait_for(self._wake.wait(), wait)
                 self._wake.clear()
                 if self._needs_pairing and self.pairing_allowed:
                     delay = PAIRING_RETRY_DELAY
@@ -285,6 +301,17 @@ class SaferaHoodDevice:
         )
         self._notify()
 
+    async def async_bluez_state(self) -> list[dict[str, Any]] | str:
+        """What BlueZ knows about the hood (for diagnostics and the log)."""
+        try:
+            return await async_bluez_snapshot(self.address, SERVICE_UUID)
+        except (BluezPairingError, OSError) as err:
+            return f"unavailable: {err}"
+
+    async def async_log_bluez_state(self) -> None:
+        """Log what BlueZ knows about the hood."""
+        _LOGGER.info("%s: BlueZ devices: %s", self.name, await self.async_bluez_state())
+
     async def _forget_bond(self) -> None:
         """Remove an old bond in BlueZ, so pairing in the window starts from scratch."""
         try:
@@ -294,6 +321,7 @@ class SaferaHoodDevice:
             return
         if removed:
             _LOGGER.info("%s: removed the old Bluetooth bond", self.name)
+            await self.async_log_bluez_state()
             await asyncio.sleep(REDISCOVER_DELAY)
 
     async def _pair(self, client: BleakClientWithServiceCache) -> None:
@@ -314,6 +342,8 @@ class SaferaHoodDevice:
             return
         else:
             _LOGGER.info("%s: paired through BlueZ", self.name)
+            self._just_paired = True
+            await self.async_log_bluez_state()
             return
         # An ESPHome proxy (or another backend): let it pair by itself.
         try:

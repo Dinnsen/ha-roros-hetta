@@ -43,4 +43,6 @@ async def async_get_config_entry_diagnostics(
             "decoded": decoded,
         },
         "last_unparsed_hex": device.last_unparsed.hex() if device.last_unparsed else None,
+        "needs_pairing": device.needs_pairing,
+        "bluez": await device.async_bluez_state(),
     }

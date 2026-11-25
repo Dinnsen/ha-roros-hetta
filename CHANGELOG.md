@@ -2,6 +2,15 @@
 
 All notable changes to Røros Hetta (Safera). Versions follow `custom_components/roros_hetta/manifest.json`.
 
+## [0.1.5] - 2026-11-25
+
+### Fixed
+- **Pair with hood** removed a bond made in the pairing window again at the next attempt. The old bond is now removed only once, at the button press.
+- When the hood drops the link right after pairing, the integration reconnects after 2 seconds with the new bond, instead of waiting 20 seconds.
+
+### Added
+- Diagnostics (and the debug log while pairing) show what BlueZ knows about the hood: its addresses, address type, and whether it is paired, bonded and connected.
+
 ## [0.1.4] - 2026-11-25
 
 ### Fixed
