@@ -14,8 +14,6 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import (
-    CONCENTRATION_PARTS_PER_BILLION,
-    CONCENTRATION_PARTS_PER_MILLION,
     LIGHT_LUX,
     PERCENTAGE,
     SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
@@ -25,6 +23,17 @@ from homeassistant.const import (
     UnitOfTemperature,
 )
 from homeassistant.core import HomeAssistant
+
+try:  # Home Assistant 2026.8+
+    from homeassistant.const import UnitOfRatio
+
+    PARTS_PER_MILLION = UnitOfRatio.PARTS_PER_MILLION
+    PARTS_PER_BILLION = UnitOfRatio.PARTS_PER_BILLION
+except ImportError:  # older versions
+    from homeassistant.const import (
+        CONCENTRATION_PARTS_PER_BILLION as PARTS_PER_BILLION,
+        CONCENTRATION_PARTS_PER_MILLION as PARTS_PER_MILLION,
+    )
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import RorosHettaConfigEntry
@@ -153,7 +162,7 @@ SENSORS: tuple[LiveSensorDescription, ...] = (
     LiveSensorDescription(
         key="co2",
         device_class=SensorDeviceClass.CO2,
-        native_unit_of_measurement=CONCENTRATION_PARTS_PER_MILLION,
+        native_unit_of_measurement=PARTS_PER_MILLION,
         state_class=MEAS,
         entity_registry_enabled_default=False,
         value_fn=lambda d: d.co2,
@@ -161,7 +170,7 @@ SENSORS: tuple[LiveSensorDescription, ...] = (
     LiveSensorDescription(
         key="tvoc",
         device_class=SensorDeviceClass.VOLATILE_ORGANIC_COMPOUNDS_PARTS,
-        native_unit_of_measurement=CONCENTRATION_PARTS_PER_BILLION,
+        native_unit_of_measurement=PARTS_PER_BILLION,
         state_class=MEAS,
         entity_registry_enabled_default=False,
         value_fn=lambda d: d.tvoc,

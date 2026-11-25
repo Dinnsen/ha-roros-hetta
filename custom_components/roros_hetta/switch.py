@@ -94,7 +94,11 @@ class RorosHettaConnectionSwitch(RorosHettaEntity, SwitchEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """Show whether the link is actually up."""
-        return {"connected": self.device.connected, "last_error": self.device.last_error}
+        return {
+            "connected": self.device.connected,
+            "needs_pairing": self.device.needs_pairing,
+            "last_error": self.device.last_error,
+        }
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Reconnect."""

@@ -118,8 +118,13 @@ Before Home Assistant 2026.11 the Marketplace was called HACS: add the custom re
 2. Go to **Settings → Devices & services**. The hood is listed under **Discovered** –
    tap **Add**. Or tap **Add integration**, choose **Røros Hetta (Safera)** and pick the
    hood from the list.
-3. Give it a name if you like. That's it: the integration connects, reads how many fan
-   and light steps your hood has, and creates the entities.
+3. Give it a name if you like. The integration connects, reads how many fan and light
+   steps your hood has, and creates the entities.
+4. **Pair it.** The hood only talks to paired devices. Press the **OK button** on the
+   hood's Safera sensor – it blinks blue and is open for pairing for 3 minutes – and then
+   press **Pair with hood** on the device page. Home Assistant pairs and connects; this is
+   needed only once. (While it waits, the *Bluetooth connection* switch shows
+   `needs_pairing: true`, and it tries again by itself every minute.)
 
 ### Options
 
@@ -145,8 +150,9 @@ The entity IDs depend on the name you gave the hood; find them on its device pag
 | **Light colour (warm–cold)** | `number` | 0 % warm … 100 % cold, like the slider in the app. |
 | **Automatic fan** | `switch` | The hood runs the fan from its sensor. |
 | **Automatic light** | `switch` | The hood turns the light on and off by itself. |
-| **Bluetooth connection** | `switch` | Off releases the hood for the phone app. Attributes `connected`, `last_error`. |
+| **Bluetooth connection** | `switch` | Off releases the hood for the phone app. Attributes `connected`, `needs_pairing`, `last_error`. |
 | **Filter cleaned** | `button` | Resets the grease-filter counter. |
+| **Pair with hood** | `button` | Pairs right away, after the OK button on the sensor has opened the hood's pairing window. |
 | **Filter dirtiness** | `sensor` (%) | How dirty the grease filter is. |
 | **Fan step** / **Light step** | `sensor` | The current steps, handy for automations. |
 | **Motor 1 speed** / **Motor 2 speed** | `sensor` | The motors' actual speed (motor 2 disabled by default). |
@@ -220,6 +226,8 @@ to the nearest step.
 
 - The hood advertises the Safera service `0000F00D-1212-EFDE-1523-785FEF13D123`, which is
   how Home Assistant discovers it.
+- The hood only answers **paired** devices: the integration pairs (bonds) once, while the
+  OK button on the sensor has the pairing window open.
 - The integration keeps **one connection open** and sends a keep-alive every 60 seconds,
   like the app. If the connection drops, it reconnects by itself (after 5 seconds, then
   backing off to 5 minutes).
@@ -261,6 +269,10 @@ Home Assistant, with its own tests.
 - **The hood is not discovered:** check that it has power, that the Safera app is
   closed, and that an adapter or ESPHome proxy with **active** connections is in reach.
   In ESPHome, `bluetooth_proxy: active: true`.
+- **Connected, but no values ("Pairing needed"):** the hood only answers paired devices.
+  Press the OK button on its sensor and then **Pair with hood** within 3 minutes. If the
+  hood's *Sensor Unit Lock* blocks new Bluetooth connections, turn that off in the Safera
+  app first.
 - **Unavailable or "Could not send the command":** the phone app may be connected, or
   the *Bluetooth connection* switch is off. The switch's `last_error` attribute shows
   why the last attempt failed.

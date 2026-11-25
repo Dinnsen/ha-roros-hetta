@@ -2,6 +2,16 @@
 
 All notable changes to Røros Hetta (Safera). Versions follow `custom_components/roros_hetta/manifest.json`.
 
+## [0.1.1] - 2026-11-25
+
+### Added
+- **Pairing.** The hood only answers paired devices. When it does not answer, the integration now pairs with it (bonding), and the new **Pair with hood** button pairs right away after the OK button on the hood's sensor has opened its 3-minute pairing window.
+- The *Bluetooth connection* switch shows `needs_pairing`.
+
+### Fixed
+- A hood that did not answer could leave the connection hanging forever. Every Bluetooth request now has a timeout, and the integration retries.
+- Uses `UnitOfRatio` for ppm and ppb on Home Assistant 2026.8 and newer (removes two deprecation warnings).
+
 ## [0.1.0] - 2026-11-25
 
 ### Added

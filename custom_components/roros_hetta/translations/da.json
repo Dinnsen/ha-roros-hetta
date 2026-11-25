@@ -63,6 +63,9 @@
     "button": {
       "filter_reset": {
         "name": "Filter rengjort"
+      },
+      "pair": {
+        "name": "Par med emhætten"
       }
     },
     "fan": {

@@ -117,8 +117,13 @@ Før Home Assistant 2026.11 hed Marketplace HACS: tilføj repository'et der på 
 2. Gå til **Indstillinger → Enheder og tjenester**. Emhætten står under **Fundet** – tryk
    **Tilføj**. Eller tryk **Tilføj integration**, vælg **Røros Hetta (Safera)** og vælg
    emhætten på listen.
-3. Giv den et navn, hvis du vil. Det var det: integrationen forbinder, læser hvor mange
-   blæser- og lystrin din emhætte har, og opretter entiteterne.
+3. Giv den et navn, hvis du vil. Integrationen forbinder, læser hvor mange blæser- og
+   lystrin din emhætte har, og opretter entiteterne.
+4. **Par den.** Emhætten taler kun med parrede enheder. Tryk på **OK-knappen** på
+   emhættens Safera-sensor – den blinker blåt og er åben for parring i 3 minutter – og tryk
+   så **Par med emhætten** på enhedssiden. Home Assistant parrer og forbinder; det skal kun
+   gøres én gang. (Mens den venter, viser kontakten *Bluetooth-forbindelse*
+   `needs_pairing: true`, og den prøver selv igen hvert minut.)
 
 ### Indstillinger
 
@@ -144,8 +149,9 @@ Entitets-id'erne afhænger af det navn, du gav emhætten; du finder dem på enhe
 | **Lysfarve (varm–kold)** | `number` | 0 % varm … 100 % kold, som skyderen i appen. |
 | **Automatisk blæser** | `switch` | Emhætten styrer blæseren ud fra sin sensor. |
 | **Automatisk lys** | `switch` | Emhætten tænder og slukker selv lyset. |
-| **Bluetooth-forbindelse** | `switch` | Slukket frigiver emhætten til telefon-appen. Attributter `connected`, `last_error`. |
+| **Bluetooth-forbindelse** | `switch` | Slukket frigiver emhætten til telefon-appen. Attributter `connected`, `needs_pairing`, `last_error`. |
 | **Filter rengjort** | `button` | Nulstiller fedtfiltertælleren. |
+| **Par med emhætten** | `button` | Parrer med det samme, når OK-knappen på sensoren har åbnet emhættens parringsvindue. |
 | **Filter snavsgrad** | `sensor` (%) | Hvor beskidt fedtfilteret er. |
 | **Blæsertrin** / **Lystrin** | `sensor` | De aktuelle trin, praktiske i automatiseringer. |
 | **Motor 1 hastighed** / **Motor 2 hastighed** | `sensor` | Motorernes faktiske hastighed (motor 2 er slået fra som standard). |
@@ -218,6 +224,8 @@ actions:
 
 - Emhætten annoncerer Safera-tjenesten `0000F00D-1212-EFDE-1523-785FEF13D123`, og det er
   sådan, Home Assistant finder den.
+- Emhætten svarer kun **parrede** enheder: integrationen parrer (bonder) én gang, mens
+  OK-knappen på sensoren holder parringsvinduet åbent.
 - Integrationen holder **én forbindelse åben** og sender keep-alive hvert 60. sekund, som
   appen. Ryger forbindelsen, genopretter den den selv (efter 5 sekunder, derefter
   gradvist op til 5 minutter).
@@ -258,6 +266,10 @@ Home Assistant og med sine egne tests.
 - **Emhætten bliver ikke fundet:** tjek at den har strøm, at Safera-appen er lukket, og at
   en adapter eller ESPHome-proxy med **aktive** forbindelser er inden for rækkevidde. I
   ESPHome: `bluetooth_proxy: active: true`.
+- **Forbundet, men ingen værdier ("Pairing needed"):** emhætten svarer kun parrede
+  enheder. Tryk på OK-knappen på sensoren og derefter **Par med emhætten** inden for 3
+  minutter. Hvis emhættens *Sensorlås* blokerer nye Bluetooth-forbindelser, så slå den fra
+  i Safera-appen først.
 - **Utilgængelig eller "Kunne ikke sende kommandoen":** telefon-appen kan være forbundet,
   eller kontakten *Bluetooth-forbindelse* er slukket. Kontaktens attribut `last_error`
   viser, hvorfor seneste forsøg fejlede.

@@ -43,6 +43,23 @@ from .protocol import (
 
 _LOGGER = logging.getLogger(__name__)
 
+# Seconds before a single GATT operation (read, write, subscribe) is given up.
+GATT_TIMEOUT = 15
+# Seconds to wait for Bluetooth pairing (bonding) to complete.
+PAIR_TIMEOUT = 30
+# Reconnect delay while the hood waits to be paired (its pairing window is 3 minutes).
+PAIRING_RETRY_DELAY = 60
+
+PAIRING_HINT = (
+    "Pairing needed: press the OK button on the hood's Safera sensor, "
+    "then press 'Pair with hood' within 3 minutes"
+)
+
+
+class PairingRequiredError(BleakError):
+    """The hood connected but does not answer before it has been paired."""
+
+
 DIS_CHARACTERISTICS = {
     "model": CHAR_MODEL_NUMBER,
     "serial_number": CHAR_SERIAL_NUMBER,
@@ -69,6 +86,7 @@ class SaferaHoodDevice:
         self._wake = asyncio.Event()
         self._listeners: list[Callable[[], None]] = []
         self._write_with_response = True
+        self._needs_pairing = False
 
         self.live: LiveData | None = None
         self.config = HoodConfig()
@@ -88,6 +106,11 @@ class SaferaHoodDevice:
     def connected(self) -> bool:
         """Return True while connected."""
         return self._client is not None and self._client.is_connected
+
+    @property
+    def needs_pairing(self) -> bool:
+        """Return True while the hood waits to be paired."""
+        return self._needs_pairing
 
     @property
     def paused(self) -> bool:
@@ -145,6 +168,20 @@ class SaferaHoodDevice:
         self._wake.set()
         self._notify()
 
+    async def request_pairing(self) -> None:
+        """Pair on the next connection, right away.
+
+        Called after the OK button on the hood's sensor has been pressed, which
+        opens the hood's pairing window for 3 minutes.
+        """
+        self._needs_pairing = True
+        self._paused = False
+        if self.connected:
+            self._disconnected.set()
+            await self._disconnect()
+        self._wake.set()
+        self._notify()
+
     async def _run(self) -> None:
         delay = RECONNECT_MIN_DELAY
         while not self._stop.is_set():
@@ -158,6 +195,9 @@ class SaferaHoodDevice:
                 await self._keep_alive_loop()
             except asyncio.CancelledError:
                 raise
+            except PairingRequiredError as err:
+                self.last_error = str(err)
+                _LOGGER.warning("%s: %s", self.name, err)
             except (BleakError, BleakNotFoundError, TimeoutError, OSError) as err:
                 self.last_error = str(err) or type(err).__name__
                 _LOGGER.debug("%s: connection failed: %s", self.name, self.last_error)
@@ -168,10 +208,15 @@ class SaferaHoodDevice:
             if self._stop.is_set():
                 break
             if not self._paused:
-                self._wake.clear()
+                # A wake-up (resume, pairing request) set meanwhile is kept, so
+                # the next attempt starts at once.
                 with contextlib.suppress(TimeoutError):
                     await asyncio.wait_for(self._wake.wait(), delay)
-                delay = min(delay * 2, RECONNECT_MAX_DELAY)
+                self._wake.clear()
+                if self._needs_pairing:
+                    delay = PAIRING_RETRY_DELAY
+                else:
+                    delay = min(delay * 2, RECONNECT_MAX_DELAY)
 
     async def _connect(self) -> None:
         _LOGGER.debug("%s: connecting to %s", self.name, self.address)
@@ -184,29 +229,23 @@ class SaferaHoodDevice:
             ble_device_callback=lambda: self._ble_device,
         )
         self._client = client
-        self.last_error = None
         char = client.services.get_characteristic(CHAR_COMMAND)
         if char is None or client.services.get_characteristic(CHAR_LIVE_DATA) is None:
             raise BleakError("Safera service not found on device")
         self._write_with_response = "write" in char.properties
 
-        if not self.info:
-            for key, uuid in DIS_CHARACTERISTICS.items():
-                try:
-                    value = await client.read_gatt_char(uuid)
-                except (BleakError, TimeoutError):
-                    continue
-                text = bytes(value).split(b"\0", 1)[0].decode("utf-8", "replace").strip()
-                if text:
-                    self.info[key] = text
+        if self._needs_pairing:
+            await self._pair(client)
 
         try:
-            self.config = parse_config(await client.read_gatt_char(CHAR_CONFIG))
+            await self._start_session(client)
         except (BleakError, TimeoutError) as err:
-            _LOGGER.warning("%s: could not read configuration: %s", self.name, err)
+            # A hood that only talks to paired devices leaves the requests of an
+            # unknown device unanswered (or rejects them). Pair on the next try.
+            self._needs_pairing = True
+            raise PairingRequiredError(PAIRING_HINT) from err
 
-        await client.start_notify(CHAR_LIVE_DATA, self._on_live_data)
-        await self._write(Command.BT_KEEP_ALIVE, KEEP_ALIVE_TIMEOUT)
+        self.last_error = None
         _LOGGER.debug(
             "%s: connected (fan steps %s, light steps %s)",
             self.name,
@@ -214,6 +253,38 @@ class SaferaHoodDevice:
             self.config.light_step_count,
         )
         self._notify()
+
+    async def _pair(self, client: BleakClientWithServiceCache) -> None:
+        """Bond with the hood. Works while its pairing window is open."""
+        _LOGGER.info("%s: pairing", self.name)
+        try:
+            async with asyncio.timeout(PAIR_TIMEOUT):
+                await client.pair()
+        except NotImplementedError as err:
+            raise BleakError("This Bluetooth adapter or proxy cannot pair") from err
+        except (BleakError, TimeoutError) as err:
+            raise PairingRequiredError(PAIRING_HINT) from err
+        self._needs_pairing = False
+        _LOGGER.info("%s: paired", self.name)
+
+    async def _start_session(self, client: BleakClientWithServiceCache) -> None:
+        """Read device info and configuration, subscribe and send the first keep-alive."""
+        if not self.info:
+            for key, uuid in DIS_CHARACTERISTICS.items():
+                try:
+                    async with asyncio.timeout(GATT_TIMEOUT):
+                        value = await client.read_gatt_char(uuid)
+                except (BleakError, TimeoutError):
+                    continue
+                text = bytes(value).split(b"\0", 1)[0].decode("utf-8", "replace").strip()
+                if text:
+                    self.info[key] = text
+
+        async with asyncio.timeout(GATT_TIMEOUT):
+            await client.start_notify(CHAR_LIVE_DATA, self._on_live_data)
+        await self._write(Command.BT_KEEP_ALIVE, KEEP_ALIVE_TIMEOUT)
+        async with asyncio.timeout(GATT_TIMEOUT):
+            self.config = parse_config(await client.read_gatt_char(CHAR_CONFIG))
 
     async def _keep_alive_loop(self) -> None:
         while self.connected and not self._stop.is_set() and not self._paused:
@@ -248,7 +319,7 @@ class SaferaHoodDevice:
     async def _write(self, command: Command, argument: int) -> None:
         if not self.connected:
             raise BleakError("Not connected")
-        async with self._lock:
+        async with self._lock, asyncio.timeout(GATT_TIMEOUT):
             assert self._client is not None
             await self._client.write_gatt_char(
                 CHAR_COMMAND,

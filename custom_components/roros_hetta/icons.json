@@ -47,6 +47,9 @@
     "button": {
       "filter_reset": {
         "default": "mdi:air-filter"
+      },
+      "pair": {
+        "default": "mdi:link-variant"
       }
     },
     "fan": {

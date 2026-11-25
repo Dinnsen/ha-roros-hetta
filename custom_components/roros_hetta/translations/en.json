@@ -63,6 +63,9 @@
     "button": {
       "filter_reset": {
         "name": "Filter cleaned"
+      },
+      "pair": {
+        "name": "Pair with hood"
       }
     },
     "fan": {
