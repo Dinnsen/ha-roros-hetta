@@ -2,6 +2,12 @@
 
 All notable changes to Røros Hetta (Safera). Versions follow `custom_components/roros_hetta/manifest.json`.
 
+## [0.1.4] - 2026-11-25
+
+### Fixed
+- Pairing outside the hood's pairing window left a bond in BlueZ that the hood had not kept, so every connection was aborted at once (`le-connection-abort-by-local`). **Pair with hood** now removes the old bond and pairs from scratch, and the integration only pairs during the 3 minutes after the button press, while the hood's window is open.
+- No longer uses the deprecated `device_registry.async_get_device`.
+
 ## [0.1.3] - 2026-11-25
 
 ### Fixed

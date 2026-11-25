@@ -135,6 +135,34 @@ async def _find_device(bus: Any, address: str) -> tuple[str, bool]:
     raise BluezDeviceNotFound(address)
 
 
+async def async_bluez_remove_bond(address: str) -> bool:
+    """Forget the device in BlueZ (bond included) on every local adapter.
+
+    Returns True when a paired device was removed. A bond the hood itself did not
+    keep makes BlueZ abort every connection, so a new pairing starts from scratch.
+    """
+    if not HAS_DBUS:
+        return False
+    bus = await MessageBus(bus_type=BusType.SYSTEM, negotiate_unix_fd=False).connect()
+    removed = False
+    try:
+        body = await _call(bus, "/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects")
+        for path, interfaces in body[0].items():
+            props = interfaces.get("org.bluez.Device1")
+            if not props or str(props["Address"].value).upper() != address.upper():
+                continue
+            if not (props.get("Paired") and props["Paired"].value):
+                continue
+            _LOGGER.debug("Removing the BlueZ bond for %s", path)
+            await _call(
+                bus, props["Adapter"].value, "org.bluez.Adapter1", "RemoveDevice", "o", [path]
+            )
+            removed = True
+    finally:
+        bus.disconnect()
+    return removed
+
+
 async def async_bluez_pair(address: str) -> bool:
     """Pair the connected device through BlueZ with a temporary agent.
 

@@ -7,6 +7,7 @@ from collections.abc import Callable, Coroutine
 import contextlib
 from datetime import datetime
 import logging
+import time
 from typing import Any
 
 from bleak.backends.device import BLEDevice
@@ -19,7 +20,12 @@ from bleak_retry_connector import (
 
 from homeassistant.util import dt as dt_util
 
-from .bluez_pairing import BluezDeviceNotFound, BluezPairingError, async_bluez_pair
+from .bluez_pairing import (
+    BluezDeviceNotFound,
+    BluezPairingError,
+    async_bluez_pair,
+    async_bluez_remove_bond,
+)
 from .const import RECONNECT_MAX_DELAY, RECONNECT_MIN_DELAY
 from .protocol import (
     CHAR_COMMAND,
@@ -50,6 +56,12 @@ GATT_TIMEOUT = 15
 PAIR_TIMEOUT = 30
 # Reconnect delay while the hood waits to be paired (its pairing window is 3 minutes).
 PAIRING_RETRY_DELAY = 20
+# Seconds after 'Pair with hood' during which the integration pairs: the hood's
+# pairing window. Outside it the hood does not keep a bond, so pairing then only
+# leaves a key behind that the hood rejects.
+PAIRING_WINDOW = 180
+# Seconds for BlueZ to see the hood again after its old bond was removed.
+REDISCOVER_DELAY = 3
 
 PAIRING_HINT = (
     "Pairing needed: press the OK button on the hood's Safera sensor, "
@@ -88,6 +100,7 @@ class SaferaHoodDevice:
         self._listeners: list[Callable[[], None]] = []
         self._write_with_response = True
         self._needs_pairing = False
+        self._pair_until = 0.0
 
         self.live: LiveData | None = None
         self.config = HoodConfig()
@@ -112,6 +125,11 @@ class SaferaHoodDevice:
     def needs_pairing(self) -> bool:
         """Return True while the hood waits to be paired."""
         return self._needs_pairing
+
+    @property
+    def pairing_allowed(self) -> bool:
+        """Return True within the pairing window opened by 'Pair with hood'."""
+        return time.monotonic() < self._pair_until
 
     @property
     def paused(self) -> bool:
@@ -170,12 +188,13 @@ class SaferaHoodDevice:
         self._notify()
 
     async def request_pairing(self) -> None:
-        """Pair on the next connection, right away.
+        """Pair from scratch, right away and for the next 3 minutes.
 
         Called after the OK button on the hood's sensor has been pressed, which
         opens the hood's pairing window for 3 minutes.
         """
         self._needs_pairing = True
+        self._pair_until = time.monotonic() + PAIRING_WINDOW
         self._paused = False
         if self.connected:
             self._disconnected.set()
@@ -191,6 +210,8 @@ class SaferaHoodDevice:
                 await self._wake.wait()
                 continue
             try:
+                if self.pairing_allowed:
+                    await self._forget_bond()
                 await self._connect()
                 delay = RECONNECT_MIN_DELAY
                 await self._keep_alive_loop()
@@ -201,6 +222,8 @@ class SaferaHoodDevice:
                 _LOGGER.warning("%s: %s", self.name, err)
             except (BleakError, BleakNotFoundError, TimeoutError, OSError) as err:
                 self.last_error = str(err) or type(err).__name__
+                if self._needs_pairing and not self.pairing_allowed:
+                    self.last_error = f"{PAIRING_HINT} ({self.last_error})"
                 _LOGGER.debug("%s: connection failed: %s", self.name, self.last_error)
             except Exception:
                 _LOGGER.exception("%s: unexpected error", self.name)
@@ -214,7 +237,7 @@ class SaferaHoodDevice:
                 with contextlib.suppress(TimeoutError):
                     await asyncio.wait_for(self._wake.wait(), delay)
                 self._wake.clear()
-                if self._needs_pairing:
+                if self._needs_pairing and self.pairing_allowed:
                     delay = PAIRING_RETRY_DELAY
                 else:
                     delay = min(delay * 2, RECONNECT_MAX_DELAY)
@@ -235,7 +258,7 @@ class SaferaHoodDevice:
             raise BleakError("Safera service not found on device")
         self._write_with_response = "write" in char.properties
 
-        if self._needs_pairing:
+        if self._needs_pairing and self.pairing_allowed:
             # Some hoods bond over Bluetooth; others simply remember the device that
             # connects while the pairing window is open. Try to bond, but go on
             # with the session either way.
@@ -251,6 +274,7 @@ class SaferaHoodDevice:
             _LOGGER.debug("%s: no answer from the hood: %s", self.name, detail)
             raise PairingRequiredError(f"{PAIRING_HINT} ({detail})") from err
         self._needs_pairing = False
+        self._pair_until = 0.0
 
         self.last_error = None
         _LOGGER.debug(
@@ -260,6 +284,17 @@ class SaferaHoodDevice:
             self.config.light_step_count,
         )
         self._notify()
+
+    async def _forget_bond(self) -> None:
+        """Remove an old bond in BlueZ, so pairing in the window starts from scratch."""
+        try:
+            removed = await async_bluez_remove_bond(self.address)
+        except (BluezPairingError, OSError) as err:
+            _LOGGER.debug("%s: could not remove the old bond: %s", self.name, err)
+            return
+        if removed:
+            _LOGGER.info("%s: removed the old Bluetooth bond", self.name)
+            await asyncio.sleep(REDISCOVER_DELAY)
 
     async def _pair(self, client: BleakClientWithServiceCache) -> None:
         """Try to bond with the hood. Failing is not fatal: see _connect."""

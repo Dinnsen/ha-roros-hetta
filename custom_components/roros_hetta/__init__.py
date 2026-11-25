@@ -93,7 +93,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: RorosHettaConfigEntry) -
             return
         info_applied = True
         registry = dr.async_get(hass)
-        if dev := registry.async_get_device(identifiers={(DOMAIN, device.address)}):
+        for dev in dr.async_entries_for_config_entry(registry, entry.entry_id):
+            if (DOMAIN, device.address) not in dev.identifiers:
+                continue
             info = device.info
             registry.async_update_device(
                 dev.id,
