@@ -1,0 +1,25 @@
+{
+  "domain": "roros_hetta",
+  "name": "Røros Hetta (Safera)",
+  "bluetooth": [
+    {
+      "service_uuid": "0000f00d-1212-efde-1523-785fef13d123",
+      "connectable": true
+    }
+  ],
+  "codeowners": [
+    "@Dinnsen"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "bluetooth_adapters"
+  ],
+  "documentation": "https://github.com/Dinnsen/ha-roros-hetta",
+  "integration_type": "device",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/Dinnsen/ha-roros-hetta/issues",
+  "requirements": [
+    "bleak-retry-connector>=3.5.0"
+  ],
+  "version": "0.1.0"
+}

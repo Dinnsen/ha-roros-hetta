@@ -1,0 +1,192 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Choose cooker hood",
+        "description": "Select a Røros Hetta or other Safera cooker hood/sensor found over Bluetooth. Close the Safera app on your phone first, as the hood only accepts one connection at a time.",
+        "data": {
+          "address": "Device",
+          "name": "Name (optional)"
+        }
+      },
+      "bluetooth_confirm": {
+        "title": "Røros Hetta found",
+        "description": "Set up {name} ({address})? Close the Safera app on your phone first, as the hood only accepts one connection at a time."
+      }
+    },
+    "abort": {
+      "already_configured": "This hood is already configured.",
+      "no_devices_found": "No Safera devices found. Make sure the hood is powered, within range of a Bluetooth adapter or an ESPHome Bluetooth proxy (with active connections), and that the phone app is closed."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options",
+        "data": {
+          "pause_minutes": "Release time for the phone app"
+        },
+        "data_description": {
+          "pause_minutes": "When the 'Bluetooth connection' switch is turned off, Home Assistant reconnects automatically after this many minutes. 0 = stay disconnected until turned on again."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "hood_problem": {
+        "name": "Hood error"
+      },
+      "valve_open": {
+        "name": "Damper open"
+      },
+      "after_ventilation": {
+        "name": "After-ventilation"
+      },
+      "aux1": {
+        "name": "AUX 1"
+      },
+      "aux2": {
+        "name": "AUX 2"
+      },
+      "aux3": {
+        "name": "AUX 3"
+      },
+      "fire_warning": {
+        "name": "Fire warning"
+      },
+      "connected": {
+        "name": "Connected"
+      }
+    },
+    "button": {
+      "filter_reset": {
+        "name": "Filter cleaned"
+      }
+    },
+    "fan": {
+      "fan": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "auto": "Auto"
+            }
+          }
+        }
+      }
+    },
+    "light": {
+      "light": {
+        "name": "Light"
+      }
+    },
+    "number": {
+      "light_color": {
+        "name": "Light colour (warm–cold)"
+      }
+    },
+    "switch": {
+      "motor_auto": {
+        "name": "Automatic fan"
+      },
+      "light_auto": {
+        "name": "Automatic light"
+      },
+      "bluetooth_connection": {
+        "name": "Bluetooth connection"
+      }
+    },
+    "sensor": {
+      "filter_dirtiness": {
+        "name": "Filter dirtiness"
+      },
+      "fan_step": {
+        "name": "Fan step"
+      },
+      "light_step": {
+        "name": "Light step"
+      },
+      "motor1_speed": {
+        "name": "Motor 1 speed"
+      },
+      "motor2_speed": {
+        "name": "Motor 2 speed"
+      },
+      "hood_errors": {
+        "name": "Hood errors"
+      },
+      "surface_temperature": {
+        "name": "Surface temperature"
+      },
+      "pan_temperature": {
+        "name": "Pan temperature"
+      },
+      "particle_index": {
+        "name": "Particle index"
+      },
+      "voc_uba": {
+        "name": "VOC (UBA)"
+      },
+      "sound_level": {
+        "name": "Sound level"
+      },
+      "sound_peak": {
+        "name": "Sound peak"
+      },
+      "cooking_activity": {
+        "name": "Cooking activity"
+      },
+      "alarm_level": {
+        "name": "Alarm level"
+      },
+      "stove_power": {
+        "name": "Stove power"
+      },
+      "device_state": {
+        "name": "Sensor state",
+        "state": {
+          "none": "None",
+          "start": "Starting",
+          "idle": "Idle",
+          "self_check": "Self check",
+          "pairing_rcl2": "Pairing (radio)",
+          "pairing_ble": "Pairing (Bluetooth)",
+          "poweroff_warning": "Power-off warning",
+          "poweroff": "Stove switched off",
+          "fire_warning": "Fire warning",
+          "fire": "Fire alarm",
+          "locked_warning": "Lock warning",
+          "locked_poweroff": "Locked, power off",
+          "lockoff_power_check": "Unlock power check",
+          "lockoff_power_check_warn": "Unlock power check warning",
+          "current_cal": "Current calibration",
+          "remote_maintenance": "Remote maintenance"
+        }
+      },
+      "sensor_errors": {
+        "name": "Sensor error code"
+      },
+      "pcu_errors": {
+        "name": "Power unit error code"
+      },
+      "miu_status": {
+        "name": "Sensor status flags"
+      },
+      "data_version": {
+        "name": "Data version"
+      },
+      "last_update": {
+        "name": "Last update"
+      }
+    }
+  },
+  "exceptions": {
+    "not_found": {
+      "message": "Hood {address} not found. Is it powered and in range of a Bluetooth adapter or proxy?"
+    },
+    "command_failed": {
+      "message": "Could not send the command to the hood: {error}. Is the phone app connected, or is the connection paused?"
+    }
+  }
+}

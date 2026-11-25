@@ -1,0 +1,60 @@
+name: Bug report / Fejl
+description: Something does not work as expected. / Noget virker ikke, som det skal.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please close the Safera app on your phone before you test – the hood only accepts one Bluetooth connection.
+        Tak for fejlrapporten! Luk Safera-appen på telefonen, før du tester – emhætten tillader kun én Bluetooth-forbindelse.
+        Security issues: see SECURITY.md. / Sikkerhedsfejl: se SECURITY.md.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / Hvad skete der?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: hood
+    attributes:
+      label: Hood model / Emhættemodel
+      placeholder: "Name on the type label, e.g. 90 cm wall hood"
+    validations:
+      required: true
+  - type: dropdown
+    id: bluetooth
+    attributes:
+      label: Bluetooth connection / Bluetooth-forbindelse
+      options:
+        - ESPHome Bluetooth proxy
+        - Bluetooth adapter on the Home Assistant host / Adapter på Home Assistant-værten
+        - Other / Andet
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Integration version / Version af integrationen
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: ha
+    attributes:
+      label: Home Assistant version
+      placeholder: "2026.11.2"
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics / Diagnostik
+      description: "Settings → Devices & services → Røros Hetta → ⋮ → Download diagnostics. It contains the raw data from the hood, which is what is needed to fix the decoding."
+      render: json
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant lines from the log with debug logging turned on.
+      render: text

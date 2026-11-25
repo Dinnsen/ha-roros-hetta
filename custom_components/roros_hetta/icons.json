@@ -1,0 +1,164 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "hood_problem": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "on": "mdi:alert-circle-outline"
+        }
+      },
+      "valve_open": {
+        "default": "mdi:valve-closed",
+        "state": {
+          "on": "mdi:valve-open"
+        }
+      },
+      "after_ventilation": {
+        "default": "mdi:fan-off",
+        "state": {
+          "on": "mdi:fan-clock"
+        }
+      },
+      "aux1": {
+        "default": "mdi:electric-switch",
+        "state": {
+          "on": "mdi:electric-switch-closed"
+        }
+      },
+      "aux2": {
+        "default": "mdi:electric-switch",
+        "state": {
+          "on": "mdi:electric-switch-closed"
+        }
+      },
+      "aux3": {
+        "default": "mdi:electric-switch",
+        "state": {
+          "on": "mdi:electric-switch-closed"
+        }
+      },
+      "fire_warning": {
+        "default": "mdi:shield-check-outline",
+        "state": {
+          "on": "mdi:fire-alert"
+        }
+      }
+    },
+    "button": {
+      "filter_reset": {
+        "default": "mdi:air-filter"
+      }
+    },
+    "fan": {
+      "fan": {
+        "default": "mdi:fan",
+        "state_attributes": {
+          "preset_mode": {
+            "default": "mdi:fan",
+            "state": {
+              "auto": "mdi:fan-auto"
+            }
+          }
+        }
+      }
+    },
+    "light": {
+      "light": {
+        "default": "mdi:wall-sconce-flat",
+        "state": {
+          "off": "mdi:wall-sconce-flat-outline"
+        }
+      }
+    },
+    "number": {
+      "light_color": {
+        "default": "mdi:thermometer-lines"
+      }
+    },
+    "switch": {
+      "motor_auto": {
+        "default": "mdi:fan-auto",
+        "state": {
+          "off": "mdi:fan"
+        }
+      },
+      "light_auto": {
+        "default": "mdi:lightbulb-auto",
+        "state": {
+          "off": "mdi:lightbulb-auto-outline"
+        }
+      },
+      "bluetooth_connection": {
+        "default": "mdi:bluetooth-connect",
+        "state": {
+          "off": "mdi:bluetooth-off"
+        }
+      }
+    },
+    "sensor": {
+      "filter_dirtiness": {
+        "default": "mdi:air-filter"
+      },
+      "fan_step": {
+        "default": "mdi:fan-speed-1"
+      },
+      "light_step": {
+        "default": "mdi:brightness-6"
+      },
+      "motor1_speed": {
+        "default": "mdi:speedometer"
+      },
+      "motor2_speed": {
+        "default": "mdi:speedometer"
+      },
+      "hood_errors": {
+        "default": "mdi:alert-circle-outline"
+      },
+      "surface_temperature": {
+        "default": "mdi:stove"
+      },
+      "pan_temperature": {
+        "default": "mdi:pot-steam-outline"
+      },
+      "particle_index": {
+        "default": "mdi:blur"
+      },
+      "voc_uba": {
+        "default": "mdi:molecule"
+      },
+      "sound_level": {
+        "default": "mdi:volume-high"
+      },
+      "sound_peak": {
+        "default": "mdi:volume-vibrate"
+      },
+      "cooking_activity": {
+        "default": "mdi:chef-hat"
+      },
+      "alarm_level": {
+        "default": "mdi:shield-alert-outline"
+      },
+      "stove_power": {
+        "default": "mdi:stove"
+      },
+      "device_state": {
+        "default": "mdi:shield-home-outline"
+      },
+      "sensor_errors": {
+        "default": "mdi:alert-octagon-outline"
+      },
+      "pcu_errors": {
+        "default": "mdi:alert-octagon-outline"
+      },
+      "miu_status": {
+        "default": "mdi:flag-outline"
+      },
+      "data_version": {
+        "default": "mdi:counter"
+      },
+      "last_update": {
+        "default": "mdi:update"
+      }
+    }
+  }
+}

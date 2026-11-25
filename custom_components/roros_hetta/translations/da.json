@@ -1,0 +1,192 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Vælg emhætte",
+        "description": "Vælg en Røros Hetta eller anden Safera-emhætte/sensor fundet via Bluetooth. Luk Safera-appen på telefonen først, da emhætten kun tillader én forbindelse ad gangen.",
+        "data": {
+          "address": "Enhed",
+          "name": "Navn (valgfrit)"
+        }
+      },
+      "bluetooth_confirm": {
+        "title": "Røros Hetta fundet",
+        "description": "Vil du sætte {name} ({address}) op? Luk Safera-appen på telefonen først, da emhætten kun tillader én forbindelse ad gangen."
+      }
+    },
+    "abort": {
+      "already_configured": "Denne emhætte er allerede sat op.",
+      "no_devices_found": "Ingen Safera-enheder fundet. Tjek at emhætten har strøm, er inden for rækkevidde af en Bluetooth-adapter eller en ESPHome Bluetooth-proxy (med aktive forbindelser), og at appen på telefonen er lukket."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Indstillinger",
+        "data": {
+          "pause_minutes": "Frigivelsestid til telefon-appen"
+        },
+        "data_description": {
+          "pause_minutes": "Når kontakten 'Bluetooth-forbindelse' slukkes, genopretter Home Assistant forbindelsen automatisk efter så mange minutter. 0 = forbliv afbrudt, til den tændes igen."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "hood_problem": {
+        "name": "Emhættefejl"
+      },
+      "valve_open": {
+        "name": "Spjæld åbent"
+      },
+      "after_ventilation": {
+        "name": "Efterventilation"
+      },
+      "aux1": {
+        "name": "AUX 1"
+      },
+      "aux2": {
+        "name": "AUX 2"
+      },
+      "aux3": {
+        "name": "AUX 3"
+      },
+      "fire_warning": {
+        "name": "Brandadvarsel"
+      },
+      "connected": {
+        "name": "Forbundet"
+      }
+    },
+    "button": {
+      "filter_reset": {
+        "name": "Filter rengjort"
+      }
+    },
+    "fan": {
+      "fan": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "auto": "Auto"
+            }
+          }
+        }
+      }
+    },
+    "light": {
+      "light": {
+        "name": "Lys"
+      }
+    },
+    "number": {
+      "light_color": {
+        "name": "Lysfarve (varm–kold)"
+      }
+    },
+    "switch": {
+      "motor_auto": {
+        "name": "Automatisk blæser"
+      },
+      "light_auto": {
+        "name": "Automatisk lys"
+      },
+      "bluetooth_connection": {
+        "name": "Bluetooth-forbindelse"
+      }
+    },
+    "sensor": {
+      "filter_dirtiness": {
+        "name": "Filter snavsgrad"
+      },
+      "fan_step": {
+        "name": "Blæsertrin"
+      },
+      "light_step": {
+        "name": "Lystrin"
+      },
+      "motor1_speed": {
+        "name": "Motor 1 hastighed"
+      },
+      "motor2_speed": {
+        "name": "Motor 2 hastighed"
+      },
+      "hood_errors": {
+        "name": "Emhættefejl (detaljer)"
+      },
+      "surface_temperature": {
+        "name": "Overfladetemperatur"
+      },
+      "pan_temperature": {
+        "name": "Grydetemperatur"
+      },
+      "particle_index": {
+        "name": "Partikelindeks"
+      },
+      "voc_uba": {
+        "name": "VOC (UBA)"
+      },
+      "sound_level": {
+        "name": "Lydniveau"
+      },
+      "sound_peak": {
+        "name": "Lydtop"
+      },
+      "cooking_activity": {
+        "name": "Madlavningsaktivitet"
+      },
+      "alarm_level": {
+        "name": "Alarmniveau"
+      },
+      "stove_power": {
+        "name": "Komfur effekt"
+      },
+      "device_state": {
+        "name": "Sensortilstand",
+        "state": {
+          "none": "Ingen",
+          "start": "Starter",
+          "idle": "Hvile",
+          "self_check": "Selvtest",
+          "pairing_rcl2": "Parring (radio)",
+          "pairing_ble": "Parring (Bluetooth)",
+          "poweroff_warning": "Advarsel om afbrydelse",
+          "poweroff": "Komfur afbrudt",
+          "fire_warning": "Brandadvarsel",
+          "fire": "Brandalarm",
+          "locked_warning": "Låseadvarsel",
+          "locked_poweroff": "Låst, strøm afbrudt",
+          "lockoff_power_check": "Oplåsning, strømtjek",
+          "lockoff_power_check_warn": "Oplåsning, strømtjek-advarsel",
+          "current_cal": "Strømkalibrering",
+          "remote_maintenance": "Fjernvedligehold"
+        }
+      },
+      "sensor_errors": {
+        "name": "Sensorfejlkode"
+      },
+      "pcu_errors": {
+        "name": "Strømenhed fejlkode"
+      },
+      "miu_status": {
+        "name": "Sensorstatus-flag"
+      },
+      "data_version": {
+        "name": "Dataversion"
+      },
+      "last_update": {
+        "name": "Sidste opdatering"
+      }
+    }
+  },
+  "exceptions": {
+    "not_found": {
+      "message": "Emhætten {address} blev ikke fundet. Har den strøm, og er den inden for rækkevidde af en Bluetooth-adapter eller proxy?"
+    },
+    "command_failed": {
+      "message": "Kunne ikke sende kommandoen til emhætten: {error}. Er telefon-appen forbundet, eller er forbindelsen sat på pause?"
+    }
+  }
+}

@@ -1,0 +1,42 @@
+name: My hood works / doesn't work – Min emhætte virker / virker ikke
+description: Report a hood or Safera sensor model, so the list of tested models grows. / Meld en model ind, så listen over testede modeller vokser.
+title: "[Hood] "
+labels: [hood-report]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The Bluetooth protocol was decoded from the Safera app, so every hood that works with the app should work here.
+        Reports with diagnostics make sure the decoding is right for your firmware.
+        Protokollen er afkodet fra Safera-appen, så alle emhætter, der virker med appen, burde virke her.
+        Rapporter med diagnostik sikrer, at afkodningen passer til din firmware.
+  - type: input
+    id: model
+    attributes:
+      label: Brand and model / Mærke og model
+      placeholder: "Name on the type label, e.g. 90 cm wall hood"
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result / Resultat
+      options:
+        - Everything works / Alt virker
+        - Partly works / Virker delvist
+        - Does not connect / Forbinder ikke
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What works and what doesn't? / Hvad virker, og hvad gør ikke?
+      description: Fan steps, light, colour, automatic modes, filter, sensors …
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics / Diagnostik
+      description: "Settings → Devices & services → Røros Hetta → ⋮ → Download diagnostics."
+      render: json
+    validations:
+      required: true
