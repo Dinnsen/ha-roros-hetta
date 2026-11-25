@@ -48,7 +48,7 @@ GATT_TIMEOUT = 15
 # Seconds to wait for Bluetooth pairing (bonding) to complete.
 PAIR_TIMEOUT = 30
 # Reconnect delay while the hood waits to be paired (its pairing window is 3 minutes).
-PAIRING_RETRY_DELAY = 60
+PAIRING_RETRY_DELAY = 20
 
 PAIRING_HINT = (
     "Pairing needed: press the OK button on the hood's Safera sensor, "
@@ -235,6 +235,9 @@ class SaferaHoodDevice:
         self._write_with_response = "write" in char.properties
 
         if self._needs_pairing:
+            # Some hoods bond over Bluetooth; others simply remember the device that
+            # connects while the pairing window is open. Try to bond, but go on
+            # with the session either way.
             await self._pair(client)
 
         try:
@@ -243,7 +246,10 @@ class SaferaHoodDevice:
             # A hood that only talks to paired devices leaves the requests of an
             # unknown device unanswered (or rejects them). Pair on the next try.
             self._needs_pairing = True
-            raise PairingRequiredError(PAIRING_HINT) from err
+            detail = str(err) or type(err).__name__
+            _LOGGER.debug("%s: no answer from the hood: %s", self.name, detail)
+            raise PairingRequiredError(f"{PAIRING_HINT} ({detail})") from err
+        self._needs_pairing = False
 
         self.last_error = None
         _LOGGER.debug(
@@ -255,17 +261,22 @@ class SaferaHoodDevice:
         self._notify()
 
     async def _pair(self, client: BleakClientWithServiceCache) -> None:
-        """Bond with the hood. Works while its pairing window is open."""
+        """Try to bond with the hood. Failing is not fatal: see _connect."""
         _LOGGER.info("%s: pairing", self.name)
         try:
             async with asyncio.timeout(PAIR_TIMEOUT):
-                await client.pair()
-        except NotImplementedError as err:
-            raise BleakError("This Bluetooth adapter or proxy cannot pair") from err
+                paired = await client.pair()
+        except NotImplementedError:
+            _LOGGER.info("%s: this adapter or proxy cannot pair; connecting without", self.name)
+            return
         except (BleakError, TimeoutError) as err:
-            raise PairingRequiredError(PAIRING_HINT) from err
-        self._needs_pairing = False
-        _LOGGER.info("%s: paired", self.name)
+            _LOGGER.warning(
+                "%s: Bluetooth pairing failed (%s); trying to connect without",
+                self.name,
+                str(err) or type(err).__name__,
+            )
+            return
+        _LOGGER.info("%s: pairing result: %s", self.name, paired)
 
     async def _start_session(self, client: BleakClientWithServiceCache) -> None:
         """Read device info and configuration, subscribe and send the first keep-alive."""

@@ -2,6 +2,12 @@
 
 All notable changes to Røros Hetta (Safera). Versions follow `custom_components/roros_hetta/manifest.json`.
 
+## [0.1.2] - 2026-11-25
+
+### Fixed
+- When Bluetooth pairing is refused, the integration still connects while the pairing window is open (hoods that remember the connecting device rather than bond with it), and logs why pairing failed.
+- Tries every 20 seconds while waiting for pairing, so several attempts fall inside the hood's 3-minute window.
+
 ## [0.1.1] - 2026-11-25
 
 ### Added

@@ -123,7 +123,7 @@ Før Home Assistant 2026.11 hed Marketplace HACS: tilføj repository'et der på 
    emhættens Safera-sensor – den blinker blåt og er åben for parring i 3 minutter – og tryk
    så **Par med emhætten** på enhedssiden. Home Assistant parrer og forbinder; det skal kun
    gøres én gang. (Mens den venter, viser kontakten *Bluetooth-forbindelse*
-   `needs_pairing: true`, og den prøver selv igen hvert minut.)
+   `needs_pairing: true`, og den prøver selv igen hvert 20. sekund.)
 
 ### Indstillinger
 

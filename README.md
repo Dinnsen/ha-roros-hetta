@@ -124,7 +124,7 @@ Before Home Assistant 2026.11 the Marketplace was called HACS: add the custom re
    hood's Safera sensor – it blinks blue and is open for pairing for 3 minutes – and then
    press **Pair with hood** on the device page. Home Assistant pairs and connects; this is
    needed only once. (While it waits, the *Bluetooth connection* switch shows
-   `needs_pairing: true`, and it tries again by itself every minute.)
+   `needs_pairing: true`, and it tries again by itself every 20 seconds.)
 
 ### Options
 
