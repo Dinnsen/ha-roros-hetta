@@ -2,6 +2,13 @@
 
 All notable changes to Røros Hetta (Safera). Versions follow `custom_components/roros_hetta/manifest.json`.
 
+## [0.1.8] - 2026-11-26
+
+### Added
+- **Pairs by itself when the OK button is pressed.** A paired hood only lets the phones it knows connect again, and not Home Assistant. Once paired, the hood advertises as non-discoverable; pressing its OK button makes it discoverable for 3 minutes. The integration watches for that and, when it is not connected, pairs and connects right away, without **Pair with hood**.
+- A repair notice, *press OK on the hood*, when a paired hood has been out of reach for 2 minutes. It goes away by itself once connected.
+- The *Bluetooth connection* switch shows the advertised pairing mode (`hood_pairing_mode`).
+
 ## [0.1.7] - 2026-11-26
 
 ### Fixed

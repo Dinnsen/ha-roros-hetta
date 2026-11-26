@@ -125,6 +125,12 @@ Før Home Assistant 2026.11 hed Marketplace HACS: tilføj repository'et der på 
    gøres én gang. (Mens den venter, viser kontakten *Bluetooth-forbindelse*
    `needs_pairing: true`. Efter tryk på knappen parrer den forfra og prøver hvert 20.
    sekund i 3 minutter – den parrer kun der, mens emhættens vindue er åbent.)
+5. **Hvis forbindelsen mistes** (genstart af Home Assistant, strømsvigt): en parret
+   emhætte lukker kun de telefoner ind, den kender, og Home Assistant er ikke én af dem.
+   Home Assistant viser så en reparationsbesked, *tryk OK på emhætten*. Tryk én gang på
+   OK-knappen: integrationen ser, at emhætten er åben for parring, og parrer og forbinder
+   selv, uden knappen. Bemærk, at det også sker, når du trykker OK for at parre en telefon,
+   mens Home Assistant er afbrudt.
 
 ### Indstillinger
 

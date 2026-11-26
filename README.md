@@ -126,6 +126,12 @@ Before Home Assistant 2026.11 the Marketplace was called HACS: add the custom re
    needed only once. (While it waits, the *Bluetooth connection* switch shows
    `needs_pairing: true`. After the button press it pairs from scratch and tries every
    20 seconds for 3 minutes – it only pairs then, while the hood's window is open.)
+5. **If the connection is lost** (a Home Assistant restart, a power cut): a paired hood
+   only lets the phones it knows back in, and Home Assistant is not one of them. Home
+   Assistant then shows a repair notice, *press OK on the hood*. Press the OK button once:
+   the integration sees the hood open for pairing and pairs and connects by itself, without
+   the button. Note that this also happens when you press OK to pair a phone while Home
+   Assistant is disconnected.
 
 ### Options
 

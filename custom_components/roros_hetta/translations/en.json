@@ -191,5 +191,11 @@
     "command_failed": {
       "message": "Could not send the command to the hood: {error}. Is the phone app connected, or is the connection paused?"
     }
+  },
+  "issues": {
+    "press_ok": {
+      "title": "{name}: press OK on the hood",
+      "description": "Home Assistant lost the Bluetooth connection to {name}. Once paired, the hood only lets Home Assistant connect again after its OK button is pressed. Press the OK button on the hood's Safera sensor once; Home Assistant pairs and connects by itself within a few seconds."
+    }
   }
 }

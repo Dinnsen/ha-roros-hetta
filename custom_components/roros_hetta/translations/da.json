@@ -191,5 +191,11 @@
     "command_failed": {
       "message": "Kunne ikke sende kommandoen til emhætten: {error}. Er telefon-appen forbundet, eller er forbindelsen sat på pause?"
     }
+  },
+  "issues": {
+    "press_ok": {
+      "title": "{name}: tryk OK på emhætten",
+      "description": "Home Assistant har mistet Bluetooth-forbindelsen til {name}. Når emhætten er parret, lukker den først Home Assistant ind igen, når der trykkes på OK-knappen. Tryk én gang på OK-knappen på emhættens Safera-sensor; Home Assistant parrer og forbinder selv inden for få sekunder."
+    }
   }
 }

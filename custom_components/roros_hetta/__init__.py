@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import timedelta
 import logging
 
 from homeassistant.components import bluetooth
@@ -10,11 +11,12 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, Platform
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryNotReady
-from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers import device_registry as dr, issue_registry as ir
+from homeassistant.helpers.event import async_call_later, async_track_time_interval
 
 from .const import CONF_PAUSE_MINUTES, DEFAULT_PAUSE_MINUTES, DOMAIN
 from .device import SaferaHoodDevice
+from .protocol import advertised_pairing_mode
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -60,6 +62,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: RorosHettaConfigEntry) -
         change: bluetooth.BluetoothChange,
     ) -> None:
         device.set_ble_device(service_info.device, service_info.rssi)
+        device.update_pairing_mode(
+            advertised_pairing_mode(
+                getattr(service_info, "raw", None), service_info.manufacturer_data
+            )
+        )
 
     entry.async_on_unload(
         bluetooth.async_register_callback(
@@ -106,6 +113,32 @@ async def async_setup_entry(hass: HomeAssistant, entry: RorosHettaConfigEntry) -
             )
 
     entry.async_on_unload(device.add_listener(_async_update_device_info))
+
+    issue_id = f"press_ok_{entry.entry_id}"
+    issue_open = False
+
+    @callback
+    def _async_check_lost(_now=None) -> None:
+        """Ask to press the OK button when a paired hood is out of reach."""
+        nonlocal issue_open
+        if device.lost and not issue_open:
+            issue_open = True
+            ir.async_create_issue(
+                hass,
+                DOMAIN,
+                issue_id,
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key="press_ok",
+                translation_placeholders={"name": entry.title},
+            )
+        elif not device.lost and issue_open:
+            issue_open = False
+            ir.async_delete_issue(hass, DOMAIN, issue_id)
+
+    entry.async_on_unload(device.add_listener(_async_check_lost))
+    entry.async_on_unload(async_track_time_interval(hass, _async_check_lost, timedelta(seconds=30)))
+    entry.async_on_unload(lambda: ir.async_delete_issue(hass, DOMAIN, issue_id))
     return True
 
 

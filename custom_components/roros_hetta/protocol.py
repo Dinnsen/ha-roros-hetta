@@ -292,3 +292,34 @@ def parse_config(payload: bytes | bytearray) -> HoodConfig:
         motor_speed_count=at(CONFIG_HOOD_MOTOR_SPEED_COUNT),
         light_step_count=at(CONFIG_HOOD_LIGHT_STEP_COUNT),
     )
+
+
+# Safera's Bluetooth company identifier, in the hood's manufacturer data.
+SAFERA_COMPANY_ID = 0x072D
+# LE General Discoverable Mode, in the advertising flags (AD type 0x01).
+_FLAG_GENERAL_DISCOVERABLE = 0x02
+
+
+def advertised_pairing_mode(raw: bytes | None, manufacturer_data: dict[int, bytes]) -> bool | None:
+    """Return True while the hood advertises that it can be paired.
+
+    Once paired, the hood advertises as non-discoverable (flags 0x04) and only
+    accepts phones it knows. After its OK button is pressed (or while it has no
+    pairing at all) it advertises as discoverable (flags 0x06). The last byte of
+    its manufacturer data changes along with it (0x00 open, 0x01 paired), which
+    is used when the raw advertisement is not available (some proxies).
+    Returns None when neither is known.
+    """
+    if raw:
+        i = 0
+        while i + 1 < len(raw):
+            length = raw[i]
+            if length == 0:
+                break
+            if raw[i + 1] == 0x01 and length >= 2 and i + 2 < len(raw):
+                return bool(raw[i + 2] & _FLAG_GENERAL_DISCOVERABLE)
+            i += length + 1
+    data = manufacturer_data.get(SAFERA_COMPANY_ID)
+    if data and len(data) >= 3:
+        return data[2] == 0
+    return None

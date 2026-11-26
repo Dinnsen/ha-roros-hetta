@@ -107,3 +107,15 @@ def test_parse_config() -> None:
     cfg = protocol.parse_config(raw)
     assert cfg.motor_speed_count == 5 and cfg.light_step_count == 3
     assert protocol.parse_config(b"\x00" * 10).motor_speed_count == 0
+
+
+def test_advertised_pairing_mode() -> None:
+    """Flags 0x06 = pairable, 0x04 = paired; manufacturer data as fallback."""
+    advertised_pairing_mode = protocol.advertised_pairing_mode
+    paired = bytes.fromhex("020104") + bytes.fromhex("06ff2d07000101")
+    pairable = bytes.fromhex("020106") + bytes.fromhex("06ff2d07000100")
+    assert advertised_pairing_mode(paired, {}) is False
+    assert advertised_pairing_mode(pairable, {}) is True
+    assert advertised_pairing_mode(None, {0x072D: b"\x00\x01\x01"}) is False
+    assert advertised_pairing_mode(None, {0x072D: b"\x00\x01\x00"}) is True
+    assert advertised_pairing_mode(None, {}) is None

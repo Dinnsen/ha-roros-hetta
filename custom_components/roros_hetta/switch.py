@@ -97,6 +97,7 @@ class RorosHettaConnectionSwitch(RorosHettaEntity, SwitchEntity):
         return {
             "connected": self.device.connected,
             "needs_pairing": self.device.needs_pairing,
+            "hood_pairing_mode": self.device.pairing_mode,
             "last_error": self.device.last_error,
         }
 

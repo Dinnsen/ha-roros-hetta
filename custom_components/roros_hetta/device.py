@@ -67,6 +67,10 @@ PAIRING_WINDOW = 180
 REDISCOVER_DELAY = 3
 # Seconds before reconnecting when the hood drops the link right after pairing.
 AFTER_PAIRING_DELAY = 2
+# Seconds without a connection before asking to press the OK button.
+LOST_AFTER = 120
+# Least seconds between two automatic pairings.
+AUTO_PAIR_INTERVAL = 60
 
 PAIRING_HINT = (
     "Pairing needed: press the OK button on the hood's Safera sensor, "
@@ -109,6 +113,11 @@ class SaferaHoodDevice:
         self._forget_pending = False
         self._just_paired = False
         self._agent = BluezPairingSession(ble_device.address)
+        self._create_task: Callable[[Coroutine[Any, Any, None]], asyncio.Task] | None = None
+        self._ever_connected = False
+        self._disconnected_at: float | None = time.monotonic()
+        self._last_auto_pair = 0.0
+        self.pairing_mode: bool | None = None
 
         self.live: LiveData | None = None
         self.config = HoodConfig()
@@ -140,6 +149,21 @@ class SaferaHoodDevice:
         return time.monotonic() < self._pair_until
 
     @property
+    def lost(self) -> bool:
+        """Return True when the hood was connected but has been out of reach a while.
+
+        A paired hood only accepts Home Assistant again after its OK button is
+        pressed, so this is when to ask for it.
+        """
+        return (
+            self._ever_connected
+            and not self.connected
+            and not self._paused
+            and self._disconnected_at is not None
+            and time.monotonic() - self._disconnected_at > LOST_AFTER
+        )
+
+    @property
     def paused(self) -> bool:
         """Return True while the connection is released for the phone app."""
         return self._paused
@@ -149,6 +173,35 @@ class SaferaHoodDevice:
         self._ble_device = ble_device
         if rssi is not None:
             self.rssi = rssi
+
+    def update_pairing_mode(self, pairing_mode: bool | None) -> None:
+        """Handle the pairing mode the hood advertises.
+
+        When a paired hood starts advertising as pairable (its OK button was
+        pressed) while Home Assistant is not connected, pair and connect right
+        away, without the 'Pair with hood' button.
+        """
+        if pairing_mode is None or pairing_mode == self.pairing_mode:
+            return
+        previous, self.pairing_mode = self.pairing_mode, pairing_mode
+        _LOGGER.info(
+            "%s: hood advertises %s",
+            self.name,
+            "pairing mode" if pairing_mode else "paired mode",
+        )
+        self._notify()
+        if (
+            pairing_mode
+            and previous is False
+            and not self.connected
+            and not self._paused
+            and not self.pairing_allowed
+            and self._create_task is not None
+            and time.monotonic() - self._last_auto_pair > AUTO_PAIR_INTERVAL
+        ):
+            self._last_auto_pair = time.monotonic()
+            _LOGGER.info("%s: OK button pressed on the hood; pairing", self.name)
+            self._create_task(self.request_pairing())
 
     def add_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
         """Register a callback for state changes."""
@@ -166,6 +219,7 @@ class SaferaHoodDevice:
     # -------------------------------------------------------------- lifecycle
     def start(self, create_task: Callable[[Coroutine[Any, Any, None]], asyncio.Task]) -> None:
         """Start the connection loop (create_task should make a background task)."""
+        self._create_task = create_task
         if self._runner is None:
             self._stop.clear()
             self._runner = create_task(self._run())
@@ -310,6 +364,8 @@ class SaferaHoodDevice:
         self._needs_pairing = False
         self._pair_until = 0.0
 
+        self._ever_connected = True
+        self._disconnected_at = None
         self.last_error = None
         _LOGGER.debug(
             "%s: connected (fan steps %s, light steps %s)",
@@ -433,12 +489,16 @@ class SaferaHoodDevice:
 
     async def _disconnect(self) -> None:
         client, self._client = self._client, None
+        if self._disconnected_at is None:
+            self._disconnected_at = time.monotonic()
         if client is not None:
             with contextlib.suppress(BleakError):
                 await client.disconnect()
 
     def _on_disconnect(self, _client: Any) -> None:
         _LOGGER.debug("%s: disconnected", self.name)
+        if self._disconnected_at is None:
+            self._disconnected_at = time.monotonic()
         self._disconnected.set()
 
     def _on_live_data(self, _sender: Any, data: bytearray) -> None:
