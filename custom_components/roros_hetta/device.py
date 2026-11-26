@@ -282,6 +282,9 @@ class SaferaHoodDevice:
             ble_device_callback=lambda: self._ble_device,
         )
         self._client = client
+        # Failed attempts inside establish_connection call the disconnect callback
+        # too; that must not end this, the successful connection.
+        self._disconnected.clear()
         char = client.services.get_characteristic(CHAR_COMMAND)
         if char is None or client.services.get_characteristic(CHAR_LIVE_DATA) is None:
             raise BleakError("Safera service not found on device")

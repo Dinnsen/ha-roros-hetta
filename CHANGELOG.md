@@ -2,6 +2,11 @@
 
 All notable changes to Røros Hetta (Safera). Versions follow `custom_components/roros_hetta/manifest.json`.
 
+## [0.1.7] - 2026-11-26
+
+### Fixed
+- A failed connection attempt before a successful one left a "disconnected" signal behind, so the integration closed the good connection again a few seconds later.
+
 ## [0.1.6] - 2026-11-25
 
 ### Changed
