@@ -155,8 +155,10 @@ class SaferaHoodDevice:
         A paired hood only accepts Home Assistant again after its OK button is
         pressed, so this is when to ask for it.
         """
+        # After a restart there was no connection yet; a hood that advertises as
+        # paired will not let us in until the OK button is pressed either.
         return (
-            self._ever_connected
+            (self._ever_connected or self.pairing_mode is False)
             and not self.connected
             and not self._paused
             and self._disconnected_at is not None

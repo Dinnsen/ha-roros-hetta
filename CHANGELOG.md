@@ -2,6 +2,11 @@
 
 All notable changes to Røros Hetta (Safera). Versions follow `custom_components/roros_hetta/manifest.json`.
 
+## [0.1.9] - 2026-11-27
+
+### Fixed
+- The *press OK on the hood* repair notice now also appears after a Home Assistant restart, when the hood advertises as paired and Home Assistant could not connect for 2 minutes.
+
 ## [0.1.8] - 2026-11-26
 
 ### Added
