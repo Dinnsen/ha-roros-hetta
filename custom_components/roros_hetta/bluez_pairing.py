@@ -213,6 +213,59 @@ async def async_bluez_remove_bond(address: str) -> bool:
     return removed
 
 
+async def async_bluez_disconnect(address: str) -> bool:
+    """Close a connection BlueZ still holds to the device, on any local adapter.
+
+    Returns True when there was one. The bond is left as it is.
+    """
+    if not HAS_DBUS:
+        return False
+    bus = await MessageBus(bus_type=BusType.SYSTEM, negotiate_unix_fd=False).connect()
+    try:
+        device_path, _ = await _find_device(bus, address)
+        await _call(bus, device_path, "org.bluez.Device1", "Disconnect")
+    except BluezDeviceNotFound:
+        return False
+    finally:
+        bus.disconnect()
+    return True
+
+
+def release_bluez_link(client: Any) -> bool:
+    """Let go of a connected client without closing its connection.
+
+    BlueZ owns the connection and runs outside Home Assistant, so a connection
+    nobody closes lives on while Home Assistant restarts, and bleak takes over a
+    device that is already connected. bleak has no call for this: disconnecting
+    closes the connection, and so does its monitor task when the event loop ends.
+
+    Returns False, with nothing changed, when the client does not use a local
+    adapter or bleak does not look as expected; then disconnect as usual.
+    """
+    backend = getattr(client, "_backend", None)
+    path = getattr(backend, "_device_path", None)
+    bus = getattr(backend, "_bus", None)
+    monitor = getattr(backend, "_disconnect_monitor_event", None)
+    cleanup = getattr(backend, "_cleanup_all", None)
+    if (
+        not isinstance(path, str)
+        or not path.startswith("/org/bluez/")
+        or bus is None
+        or not hasattr(monitor, "set")
+        or not callable(cleanup)
+        or not hasattr(backend, "_is_connected")
+    ):
+        return False
+    monitor.set()
+    backend._disconnect_monitor_event = None
+    cleanup()
+    backend._is_connected = False
+    backend._bus = None
+    # Also ends the notifications BlueZ keeps for this D-Bus connection.
+    bus.disconnect()
+    return True
+
+
 async def async_bluez_pair(address: str) -> bool:
     """Pair the connected device through BlueZ with a temporary agent.
 

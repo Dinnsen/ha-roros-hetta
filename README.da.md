@@ -125,7 +125,9 @@ Før Home Assistant 2026.11 hed Marketplace HACS: tilføj repository'et der på 
    gøres én gang. (Mens den venter, viser kontakten *Bluetooth-forbindelse*
    `needs_pairing: true`. Efter tryk på knappen parrer den forfra og prøver hvert 20.
    sekund i 3 minutter – den parrer kun der, mens emhættens vindue er åbent.)
-5. **Hvis forbindelsen mistes** (genstart af Home Assistant, strømsvigt): en parret
+5. **En genstart af Home Assistant kræver ingenting** med en lokal Bluetooth-adapter:
+   forbindelsen holdes åben, mens Home Assistant genstarter, og overtages bagefter.
+6. **Hvis forbindelsen mistes** (værten genstarter, strømsvigt): en parret
    emhætte lukker kun de telefoner ind, den kender, og Home Assistant er ikke én af dem.
    Home Assistant viser så en reparationsbesked, *tryk OK på emhætten*. Tryk én gang på
    OK-knappen: integrationen ser, at emhætten er åben for parring, og parrer og forbinder
@@ -239,6 +241,10 @@ actions:
 - Integrationen holder **én forbindelse åben** og sender keep-alive hvert 60. sekund, som
   appen. Ryger forbindelsen, genopretter den den selv (efter 5 sekunder, derefter
   gradvist op til 5 minutter).
+- **Hen over en genstart af Home Assistant** bliver en lokal adapters forbindelse åben: den
+  ejes af BlueZ, som kører uden for Home Assistant. Før stop beder integrationen emhætten
+  vente 10 minutter på næste keep-alive i stedet for 2. En ESPHome-proxy lukker sine
+  forbindelser, når Home Assistant stopper, så dér skal der stadig trykkes OK.
 - **Live-data** kommer som notifikationer på `…BEEF…` – sensorværdier, blæser- og
   lystrin, automatikken, filteret og eventuelle fejl.
 - **Kommandoer** skrives til `…BABE…` som to little-endian 32-bit-tal: kommandoen og dens
@@ -262,7 +268,8 @@ Home Assistant og med sine egne tests.
 ## Kendte begrænsninger
 
 - **Én forbindelse ad gangen.** Mens Home Assistant er forbundet, kan Safera-appen ikke
-  forbinde – brug kontakten *Bluetooth-forbindelse*.
+  forbinde – brug kontakten *Bluetooth-forbindelse*. Emhætten kan også være optaget i op til
+  10 minutter, efter at Home Assistant er stoppet.
 - Kun det, appen selv bruger, styres. Firmwaren kender også trinløs lysstyrke, rå
   motorhastighed og en boost-funktion, men appen sender dem aldrig, så deres værdier er
   ukendte, og de er udeladt.

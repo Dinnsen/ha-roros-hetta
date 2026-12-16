@@ -27,6 +27,7 @@ from .bluez_pairing import (
     async_bluez_pair,
     async_bluez_remove_bond,
     async_bluez_snapshot,
+    release_bluez_link,
 )
 from .const import RECONNECT_MAX_DELAY, RECONNECT_MIN_DELAY
 from .protocol import (
@@ -40,6 +41,7 @@ from .protocol import (
     CHAR_SERIAL_NUMBER,
     CHAR_SOFTWARE_REV,
     KEEP_ALIVE_INTERVAL,
+    KEEP_ALIVE_RESTART_TIMEOUT,
     KEEP_ALIVE_TIMEOUT,
     SERVICE_UUID,
     Command,
@@ -126,6 +128,9 @@ class SaferaHoodDevice:
         self.last_update: datetime | None = None
         self.last_unparsed: bytes | None = None
         self.rssi: int | None = None
+        # True when this run took over a connection kept over a restart, False
+        # when it had to connect, None before the first connection.
+        self.link_taken_over: bool | None = None
 
     # ------------------------------------------------------------------ state
     @property
@@ -226,8 +231,13 @@ class SaferaHoodDevice:
             self._stop.clear()
             self._runner = create_task(self._run())
 
-    async def stop(self) -> None:
-        """Stop the connection loop and disconnect."""
+    async def stop(self, *, keep_link: bool = False) -> None:
+        """Stop the connection loop and disconnect.
+
+        With keep_link the connection stays open in BlueZ, so Home Assistant can
+        take it over after a restart: a paired hood does not let it connect again
+        before its OK button is pressed. When it cannot be kept, disconnect.
+        """
         self._stop.set()
         self._wake.set()
         self._disconnected.set()
@@ -236,8 +246,30 @@ class SaferaHoodDevice:
             with contextlib.suppress(asyncio.CancelledError):
                 await self._runner
             self._runner = None
+        if keep_link and await self._leave_link_open():
+            _LOGGER.debug("%s: connection kept open for Home Assistant to take over", self.name)
         await self._disconnect()
         await self._agent.stop()
+
+    async def _leave_link_open(self) -> bool:
+        """Let go of the connection without closing it. False: nothing was done."""
+        client = self._client
+        # _disconnected_at is None only while a session with the hood is running.
+        if client is None or not self.connected or self._disconnected_at is not None:
+            return False
+        try:
+            await self._write(Command.BT_KEEP_ALIVE, KEEP_ALIVE_RESTART_TIMEOUT)
+        except (BleakError, TimeoutError, OSError, EOFError) as err:
+            _LOGGER.debug("%s: not keeping the connection: %s", self.name, err)
+            return False
+        # The hood may have dropped the link while the keep-alive was sent.
+        if self._client is not client or not self.connected:
+            return False
+        if not release_bluez_link(client):
+            return False
+        self._client = None
+        self._disconnected_at = time.monotonic()
+        return True
 
     async def pause(self) -> None:
         """Release the connection so the phone app can connect."""
@@ -330,6 +362,7 @@ class SaferaHoodDevice:
             await self._start_agent()
         elif self._agent.active:
             await self._agent.stop()
+        taken_over = self.link_taken_over is None and await self._link_open()
         client = await establish_connection(
             BleakClientWithServiceCache,
             self._ble_device,
@@ -366,6 +399,10 @@ class SaferaHoodDevice:
         self._needs_pairing = False
         self._pair_until = 0.0
 
+        if self.link_taken_over is None:
+            self.link_taken_over = taken_over
+            if taken_over:
+                _LOGGER.debug("%s: took over the connection kept open", self.name)
         self._ever_connected = True
         self._disconnected_at = None
         self.last_error = None
@@ -383,6 +420,18 @@ class SaferaHoodDevice:
             return await async_bluez_snapshot(self.address, SERVICE_UUID)
         except (BluezPairingError, OSError) as err:
             return f"unavailable: {err}"
+
+    async def _link_open(self) -> bool:
+        """Return True when BlueZ already holds a connection to the hood."""
+        try:
+            state = await self.async_bluez_state()
+        except Exception:  # only used to tell; never in the way of connecting
+            _LOGGER.debug("%s: could not ask BlueZ", self.name, exc_info=True)
+            return False
+        return isinstance(state, list) and any(
+            d.get("Connected") and str(d.get("Address", "")).upper() == self.address.upper()
+            for d in state
+        )
 
     async def async_log_bluez_state(self) -> None:
         """Log what BlueZ knows about the hood."""

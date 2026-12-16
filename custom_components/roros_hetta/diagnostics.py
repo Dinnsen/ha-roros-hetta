@@ -28,6 +28,7 @@ async def async_get_config_entry_diagnostics(
         "connected": device.connected,
         "paused": device.paused,
         "last_error": device.last_error,
+        "link_taken_over": device.link_taken_over,
         "last_update": device.last_update.isoformat() if device.last_update else None,
         "rssi": device.rssi,
         "device_info": device.info,

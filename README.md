@@ -126,7 +126,9 @@ Before Home Assistant 2026.11 the Marketplace was called HACS: add the custom re
    needed only once. (While it waits, the *Bluetooth connection* switch shows
    `needs_pairing: true`. After the button press it pairs from scratch and tries every
    20 seconds for 3 minutes – it only pairs then, while the hood's window is open.)
-5. **If the connection is lost** (a Home Assistant restart, a power cut): a paired hood
+5. **A Home Assistant restart needs nothing** with a local Bluetooth adapter: the connection
+   is kept open while Home Assistant restarts, and taken over afterwards.
+6. **If the connection is lost** (the host restarts, a power cut): a paired hood
    only lets the phones it knows back in, and Home Assistant is not one of them. Home
    Assistant then shows a repair notice, *press OK on the hood*. Press the OK button once:
    the integration sees the hood open for pairing and pairs and connects by itself, without
@@ -241,6 +243,10 @@ to the nearest step.
 - The integration keeps **one connection open** and sends a keep-alive every 60 seconds,
   like the app. If the connection drops, it reconnects by itself (after 5 seconds, then
   backing off to 5 minutes).
+- **Over a Home Assistant restart** a local adapter's connection stays open: BlueZ, which runs
+  outside Home Assistant, owns it. Before stopping, the integration asks the hood to wait 10
+  minutes for the next keep-alive instead of 2. An ESPHome proxy closes its connections when
+  Home Assistant stops, so there the OK button is still needed.
 - **Live data** arrives as notifications on `…BEEF…` – sensor values, the fan and light
   steps, the automatic modes, the filter and any errors.
 - **Commands** are written to `…BABE…` as two little-endian 32-bit numbers: the command
@@ -264,7 +270,8 @@ Home Assistant, with its own tests.
 ## Known limitations
 
 - **One connection at a time.** While Home Assistant is connected, the Safera app
-  cannot connect – use the *Bluetooth connection* switch.
+  cannot connect – use the *Bluetooth connection* switch. The hood can also stay taken for up
+  to 10 minutes after Home Assistant has stopped.
 - Only what the app itself uses is controlled. The firmware also knows stepless
   brightness, raw motor speed and a boost mode, but the app never sends them, so their
   values are unknown and they are left out.

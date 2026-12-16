@@ -2,6 +2,16 @@
 
 All notable changes to Røros Hetta (Safera). Versions follow `custom_components/roros_hetta/manifest.json`.
 
+## [0.2.0b1] - 2026-12-16
+
+### Added
+- **No OK button after a Home Assistant restart.** A paired hood ignores Home Assistant until its OK button is pressed, so every restart ended with the hood unavailable. With a local Bluetooth adapter the connection now stays open while Home Assistant restarts (or the integration is reloaded), and Home Assistant takes it over again. If the connection cannot be kept, everything works as before: the repair notice, the OK button and **Pair with hood**.
+- Diagnostics show `link_taken_over`: whether the connection was taken over or made anew.
+
+### Notes
+- The connection is still lost when the host restarts, at a power cut, and through an ESPHome proxy.
+- Before stopping, the hood is asked to wait 10 minutes for Home Assistant. Until then the phone app cannot connect.
+
 ## [0.1.9] - 2026-11-27
 
 ### Fixed

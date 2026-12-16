@@ -14,6 +14,7 @@ from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import device_registry as dr, issue_registry as ir
 from homeassistant.helpers.event import async_call_later, async_track_time_interval
 
+from .bluez_pairing import BluezPairingError, async_bluez_disconnect
 from .const import CONF_PAUSE_MINUTES, DEFAULT_PAUSE_MINUTES, DOMAIN
 from .device import SaferaHoodDevice
 from .protocol import advertised_pairing_mode
@@ -84,7 +85,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: RorosHettaConfigEntry) -
     )
 
     async def _async_stop(_event: Event) -> None:
-        await device.stop()
+        await device.stop(keep_link=True)
 
     entry.async_on_unload(hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _async_stop))
 
@@ -149,8 +150,18 @@ async def async_unload_entry(hass: HomeAssistant, entry: RorosHettaConfigEntry) 
         data = entry.runtime_data
         if data.cancel_resume:
             data.cancel_resume()
-        await data.device.stop()
+        # A reload takes the connection over again; a removal closes it below.
+        await data.device.stop(keep_link=entry.disabled_by is None)
     return unload_ok
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: RorosHettaConfigEntry) -> None:
+    """Close a connection kept open for a reload when the hood is removed."""
+    address: str = entry.unique_id or entry.data["address"]
+    try:
+        await async_bluez_disconnect(address)
+    except (BluezPairingError, OSError, EOFError) as err:
+        _LOGGER.debug("Could not close the connection to %s: %s", address, err)
 
 
 async def async_pause_connection(hass: HomeAssistant, entry: RorosHettaConfigEntry) -> None:

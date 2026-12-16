@@ -35,6 +35,9 @@ CHAR_MANUFACTURER = "00002a29-0000-1000-8000-00805f9b34fb"
 # The app sends keep-alive every 60 s with a 120 s timeout argument.
 KEEP_ALIVE_INTERVAL = 60
 KEEP_ALIVE_TIMEOUT = 120
+# The last keep-alive before Home Assistant restarts asks for a longer timeout, so
+# the hood holds the connection until Home Assistant is back.
+KEEP_ALIVE_RESTART_TIMEOUT = 600
 
 # Config (EEPROM) byte offsets.
 CONFIG_HOOD_MOTOR_SPEED_COUNT = 85
