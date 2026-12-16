@@ -67,9 +67,7 @@ rules:
   reconfiguration-flow:
     status: exempt
     comment: Nothing to reconfigure; the address comes from discovery.
-  repair-issues:
-    status: exempt
-    comment: No user-actionable repairs.
+  repair-issues: done
   stale-devices:
     status: exempt
     comment: One config entry is one hood.

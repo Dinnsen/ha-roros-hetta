@@ -26,9 +26,9 @@ mode on and off, dim the light and change its colour, see how dirty the grease f
 is, and use the hood's own sensor – temperature, humidity, air quality and cooking
 activity – in your automations.
 
-It works with **Røros Hetta** hoods and every other hood or sensor built on the
-**Safera** platform (Safera Sense and Safera's hood controller): if the Safera app can
-control it over Bluetooth, so can Home Assistant.
+It is made for **Røros Hetta Sense** hoods, which are built on the **Safera** platform. A
+hood or sensor of another make should work too if the Safera app can control it over
+Bluetooth – see [Supported hoods](#supported-hoods).
 
 > [!NOTE]
 > Unofficial integration, not made by or affiliated with Røros Hetta or Safera.
@@ -72,13 +72,15 @@ control it over Bluetooth, so can Home Assistant.
 
 | Hood | Status |
 | --- | --- |
-| Røros Hetta hoods with Safera (controlled with the Safera app) | Supported |
-| Other hoods with a Safera hood controller | Supported |
-| Safera Sense stove guards (sensor values, no fan or light) | Supported |
+| Røros Hetta Sense, Safera model IFU10CR-PRO | Tested |
+| Other Røros Hetta Sense hoods | Should work |
+| Hoods of other makes that the Safera app controls over Bluetooth | Unknown – please report |
+| Safera Sense stove guards with Bluetooth (sensor values, no fan or light) | Should work |
 | Safera air-quality sensors (a different data layout) | Not yet |
 
-The protocol was decoded from the Safera app, so every model the app controls over
-Bluetooth should work. Tell us how yours does with a
+A hood with a Safera stove guard fitted to it is not enough: the Safera app has to control
+the hood's fan and light. If it does, Home Assistant also finds the hood by itself. The
+protocol was decoded from that app. Tell us how yours does with a
 [hood report](https://github.com/Dinnsen/ha-roros-hetta/issues/new?template=hood_report.yml) –
 with diagnostics, so the decoding can be checked against your firmware.
 

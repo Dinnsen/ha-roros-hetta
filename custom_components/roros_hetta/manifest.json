@@ -7,6 +7,10 @@
       "connectable": true
     }
   ],
+  "categories": [
+    "appliances_cleaning.cooking",
+    "climate.fans_ventilation"
+  ],
   "codeowners": [
     "@Dinnsen"
   ],

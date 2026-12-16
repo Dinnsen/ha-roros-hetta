@@ -23,5 +23,3 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
-          # The brand images are shipped in custom_components/roros_hetta/brand.
-          ignore: brands

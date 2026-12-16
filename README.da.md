@@ -26,9 +26,9 @@ dæmp lyset og skift dets farve, se hvor beskidt fedtfilteret er, og brug emhæt
 sensor – temperatur, luftfugtighed, luftkvalitet og madlavningsaktivitet – i dine
 automatiseringer.
 
-Den virker med **Røros Hetta**-emhætter og alle andre emhætter og sensorer bygget på
-**Safera**-platformen (Safera Sense og Saferas emhættestyring): kan Safera-appen styre
-den via Bluetooth, kan Home Assistant også.
+Den er lavet til **Røros Hetta Sense**-emhætter, som bygger på **Safera**-platformen. En
+emhætte eller sensor af et andet mærke bør også virke, hvis Safera-appen kan styre den via
+Bluetooth – se [Understøttede emhætter](#understøttede-emhætter).
 
 > [!NOTE]
 > Uofficiel integration, ikke lavet af eller tilknyttet Røros Hetta eller Safera.
@@ -72,13 +72,15 @@ den via Bluetooth, kan Home Assistant også.
 
 | Emhætte | Status |
 | --- | --- |
-| Røros Hetta-emhætter med Safera (styres med Safera-appen) | Understøttet |
-| Andre emhætter med Saferas emhættestyring | Understøttet |
-| Safera Sense-komfurvagter (sensorværdier, ingen blæser eller lys) | Understøttet |
+| Røros Hetta Sense, Safera-model IFU10CR-PRO | Testet |
+| Andre Røros Hetta Sense-emhætter | Bør virke |
+| Emhætter af andre mærker, som Safera-appen styrer via Bluetooth | Ukendt – send gerne en rapport |
+| Safera Sense-komfurvagter med Bluetooth (sensorværdier, ingen blæser eller lys) | Bør virke |
 | Saferas luftkvalitetssensorer (andet dataformat) | Endnu ikke |
 
-Protokollen er afkodet fra Safera-appen, så alle modeller, appen styrer via Bluetooth,
-burde virke. Fortæl, hvordan din virker, med en
+Det er ikke nok, at der sidder en Safera-komfurvagt på emhætten: Safera-appen skal kunne
+styre emhættens blæser og lys. Kan den det, finder Home Assistant også selv emhætten.
+Protokollen er afkodet fra den app. Fortæl, hvordan din virker, med en
 [emhætte-rapport](https://github.com/Dinnsen/ha-roros-hetta/issues/new?template=hood_report.yml) –
 med diagnostik, så afkodningen kan tjekkes mod din firmware.
 
