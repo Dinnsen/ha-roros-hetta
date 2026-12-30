@@ -2,6 +2,11 @@
 
 All notable changes to Røros Hetta (Safera). Versions follow `custom_components/roros_hetta/manifest.json`.
 
+## [0.2.1] - 2026-12-30
+
+### Fixed
+- **Privacy:** the BlueZ state in the diagnostics and in the log listed every paired Bluetooth device on the host (with address, name and alias), not only the hood. It now lists only devices with the hood's address or its service UUID.
+
 ## [0.2.0] - 2026-12-16
 
 ### Added

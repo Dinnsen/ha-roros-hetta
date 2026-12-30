@@ -155,9 +155,10 @@ _SNAPSHOT_PROPS = (
 async def async_bluez_snapshot(address: str, service_uuid: str) -> list[dict[str, Any]]:
     """Describe what BlueZ knows about the hood, for diagnostics.
 
-    Lists every BlueZ device with the hood's address, that advertises its
-    service, or that is paired. After pairing, a hood can move to its identity
-    address, which then shows up here as another device.
+    Lists only the hood: BlueZ devices with the hood's address or that advertise
+    its service (a hood that moved to its identity address after pairing still
+    advertises it). Other devices on the host, such as phones or watches, are
+    never included.
     """
     if not HAS_DBUS:
         return []
@@ -166,23 +167,38 @@ async def async_bluez_snapshot(address: str, service_uuid: str) -> list[dict[str
         body = await _call(bus, "/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects")
     finally:
         bus.disconnect()
+    return select_hood_devices(body[0], address, service_uuid)
+
+
+def select_hood_devices(
+    objects: dict[str, dict[str, dict[str, Any]]], address: str, service_uuid: str
+) -> list[dict[str, Any]]:
+    """Keep the BlueZ devices that are the hood, from GetManagedObjects' result.
+
+    A device is kept when it has the hood's address or advertises the hood's
+    service UUID; anything else (paired or not) is left out.
+    """
     devices: list[dict[str, Any]] = []
-    for path, interfaces in body[0].items():
+    for path, interfaces in objects.items():
         props = interfaces.get("org.bluez.Device1")
         if not props:
             continue
-        values = {key: props[key].value for key in _SNAPSHOT_PROPS if key in props}
+        values = {key: _value(props[key]) for key in _SNAPSHOT_PROPS if key in props}
         uuids = [str(uuid).lower() for uuid in values.get("UUIDs", [])]
         if (
             str(values.get("Address", "")).upper() != address.upper()
             and service_uuid.lower() not in uuids
-            and not values.get("Paired")
         ):
             continue
         values["UUIDs"] = uuids
         values["path"] = path
         devices.append(values)
     return devices
+
+
+def _value(prop: Any) -> Any:
+    """Return a D-Bus variant's value (or the plain value)."""
+    return getattr(prop, "value", prop)
 
 
 async def async_bluez_remove_bond(address: str) -> bool:
